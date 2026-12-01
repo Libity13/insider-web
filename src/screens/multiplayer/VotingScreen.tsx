@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import type { MultiplayerGame } from '../../hooks/useMultiplayerRoom';
+import { useI18n } from '../../lib/i18n';
+import { CountdownTimer } from '../../components/CountdownTimer';
+import { PlayerList } from '../../components/PlayerList';
+import { RoleRevealCard } from '../../components/RoleRevealCard';
+import { Badge } from '../../components/kit';
+
+// โหวตได้ทุกคน (รวม Master) — ห้ามโหวตตัวเองและ Master, เปลี่ยนใจได้จนหมดเวลา
+// นาฬิกาทรายพลิก: ทรายที่ไหลลงไปตอนทายคำ = เวลาโหวต
+export function VotingScreen({ game }: { game: MultiplayerGame }) {
+  const { t } = useI18n();
+  const { room, players, secret, me, remainingMs, votedCount, actions } = game;
+  const [myVote, setMyVote] = useState<string | null>(null);
+  if (!room || !me) return null;
+
+  const candidates = players.filter((player) => player.user_uid !== room.master_uid && player.user_uid !== me.user_uid);
+
+  return (
+    <>
+      <CountdownTimer remainingMs={remainingMs} capacityMs={room.settings.guessingTimeSec * 1000} flipped />
+
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-3xl leading-tight">{t('vote.title')}</h2>
+        <p className="shrink-0 text-sm text-haze">{t('vote.progress', { done: votedCount, total: players.length })}</p>
+      </div>
+
+      <PlayerList
+        items={candidates.map((player) => ({
+          id: player.user_uid,
+          name: player.nickname,
+          badges: player.user_uid === room.guesser_uid ? <Badge tone="sand">{t('vote.guessed')}</Badge> : null,
+          selected: myVote === player.user_uid,
+          onClick: async () => {
+            const previous = myVote;
+            setMyVote(player.user_uid);
+            if (!(await actions.castVote(player.user_uid))) setMyVote(previous);
+          },
+        }))}
+      />
+
+      {secret && <div className="pb-safe"><RoleRevealCard role={secret.role} word={secret.secret_word} /></div>}
+    </>
+  );
+}

@@ -1,0 +1,273 @@
+# Insider (จอมบงการ) — Architecture
+
+เอกสารนี้คือ spec หลักของโปรเจกต์ ถ้าโค้ดกับเอกสารขัดกัน ให้แก้อย่างใดอย่างหนึ่งให้ตรงกันเสมอ
+
+---
+
+## 1. ภาพรวม
+
+เว็บแอปเกม Insider เล่นบนมือถือ รองรับ 2 โหมด
+
+| โหมด | ใช้เมื่อ | เบื้องหลัง |
+|---|---|---|
+| **แยกเครื่อง** (`MULTIPLAYER`) | ทุกคนใช้มือถือตัวเอง เข้าห้องด้วยรหัส 4 ตัว | Supabase: Anonymous Auth + Postgres RPC + Realtime |
+| **เครื่องเดียว** (`PASS_AND_PLAY`) | มีมือถือเครื่องเดียว ส่งต่อกันดูบทบาท | state ในเครื่องล้วน ไม่ต้องใช้เน็ต |
+
+Stack: React 19 + TypeScript + Vite + Tailwind v4 + Supabase (`@supabase/supabase-js` v2)
+
+---
+
+## 2. กติกาที่ระบบบังคับ
+
+### บทบาท
+
+| บทบาท | รู้คำ | เปิดเผยตัว | หน้าที่ |
+|---|---|---|---|
+| **Master** | ✅ | ✅ ทุกคนรู้ | ตอบ ใช่/ไม่ใช่/ไม่รู้, กดว่ามีคนทายถูก |
+| **Insider** | ✅ | ❌ | นำให้ทายถูกโดยไม่โดนจับ |
+| **ชาวบ้าน** | ❌ | — | ถามจนทายได้ แล้วหา Insider |
+
+Master **ไม่รู้** ว่าใครเป็น Insider
+
+### Host ≠ Master
+
+- **Host** = คนสร้างห้อง เป็นผู้เล่นธรรมดา + สิทธิ์จัดการห้อง (ตั้งค่า, เริ่มตา, เตะ, ข้าม Master, ยกเลิกตา, ยุบห้อง)
+- **Host ไม่เห็นคำ** ยกเว้นตาที่ตัวเองสุ่มได้เป็น Master หรือ Insider
+- **Master** สุ่มหมุนเวียนทุกตา: สับคิวครั้งเดียว ทุกคนได้เป็นครบก่อนวนรอบใหม่ และไม่ซ้ำคนเดิมติดกัน
+- เห็นคำได้เฉพาะ **Master และ Insider ของตานั้น**
+- เลิกเล่น → **Host ยุบห้อง** (Host กด "ออกจากห้อง" ไม่ได้)
+
+### ตัวเลข
+
+| ค่า | ค่า | ที่อยู่ในโค้ด |
+|---|---|---|
+| ผู้เล่น | 4–8 คน | `MIN_PLAYERS`, `MAX_PLAYERS` |
+| Insider 2 คน | เมื่อผู้เล่น ≥ 7 | `TWO_INSIDERS_MIN_PLAYERS` |
+| เวลาทายคำ | 60–900 วิ (ค่าเริ่มต้น 300) | `settings.guessingTimeSec` |
+| เวลาโหวต | = เวลาที่ใช้ทายไป (พลิกนาฬิกาทราย) ขั้นต่ำ 30 วิ | `MIN_VOTING_SEC` |
+| ชื่อเล่น | 1–20 ตัวอักษร ห้ามซ้ำในห้อง | |
+| คำปริศนา | 1–50 ตัวอักษร | |
+
+### การตัดสิน
+
+- หมดเวลาทายคำ → `NOT_GUESSED` (ทุกคนแพ้ รวม Insider)
+- โหวต: ทุกคนโหวตได้ (รวม Master) ห้ามโหวตตัวเองและ Master เปลี่ยนใจได้จนหมดเวลา
+- คนที่ได้โหวตสูงสุด **ไม่เสมอ** และเป็น Insider → `INSIDER_CAUGHT` (Master + ชาวบ้านชนะ)
+- นอกนั้น (จับผิดคน / เสมอ / ไม่มีโหวต) → `INSIDER_WINS`
+
+> **House rule:** กติกาต้นฉบับมีขั้น "โหวตก่อนว่าคนทายถูกเป็น Insider หรือไม่" ยังไม่ได้ทำ
+> ถ้าจะเพิ่มหรือแก้กติกาเสมอ ต้องแก้ **ทั้ง** `private.resolve_round` (SQL) และ `tallyVotes` (`src/game/rules.ts`)
+
+---
+
+## 3. Flow (โหมดแยกเครื่อง)
+
+```
+LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_word──▶ GUESSING
+  ▲                              │ host: skip_master (เปลี่ยน Master)       │
+  │                              │                                          ├─ master: mark_word_guessed ─▶ VOTING
+  │                                                                         │                                  │
+  │                                                                         └─ หมดเวลา: finish_round ─┐       │ โหวตครบ / หมดเวลา
+  │                                                                                                    ▼       ▼
+  └──────────────── host: cancel_round (ไม่เปิดเฉลย) ◀── ระหว่างตา                                  RESULT ◀──┘
+                                                                                                      │
+                                                         host: start_round (ตาต่อไป) ◀────────────────┘
+ทุกเฟส ── host: disband_room ──▶ CLOSED
+```
+
+- ถ้าผู้เล่นออก/โดนเตะ **ระหว่างตา** → ตานั้นถูกยกเลิกอัตโนมัติ (กลับ LOBBY ไม่เปิดเฉลย)
+- เน็ตหลุดไม่ใช่การออก: `join_room` ด้วย user เดิมกลับเข้าได้ทุกเฟส
+- ผู้เล่นใหม่เข้าได้เฉพาะ LOBBY / RESULT และถูกต่อท้ายคิว Master
+
+---
+
+## 4. ข้อมูล (Supabase)
+
+ไฟล์: `supabase/migrations/20261130000000_insider.sql`
+
+| ตาราง | เก็บอะไร | ใครอ่านได้ |
+|---|---|---|
+| `rooms` | สถานะห้อง, settings, master_uid, timer, outcome, revealed_word | สมาชิกห้อง |
+| `room_players` | ชื่อเล่น, has_voted, revealed_role | สมาชิกห้อง |
+| `player_secrets` | role + secret_word ของแต่ละคน | **เจ้าของแถวเท่านั้น** |
+| `votes` | ใครโหวตใคร | ของตัวเอง / ทั้งหมดเมื่อ RESULT |
+
+ฟิลด์ที่ "ว่างจนถึง RESULT": `rooms.revealed_word`, `room_players.revealed_role`
+
+### สิทธิ์
+
+- client มีแค่ `SELECT` ตาม RLS — **ไม่มี insert/update/delete ตรงเลย**
+- ทุกการเปลี่ยนแปลงผ่าน RPC (`security definer`) ซึ่งเช็กสิทธิ์ + เฟสเอง
+- helper ภายในอยู่ใน schema `private` (ไม่ถูก expose ผ่าน API)
+
+### RPC
+
+| RPC | ใครเรียก | เฟส | ผล |
+|---|---|---|---|
+| `create_room(nickname)` | ใครก็ได้ | — | `{room_id, code}` |
+| `join_room(code, nickname)` | ใครก็ได้ | LOBBY/RESULT (rejoin ได้ทุกเฟส) | `room_id` |
+| `leave_room(room)` | ผู้เล่น (ไม่ใช่ host) | ทุกเฟส | กลางตา → ยกเลิกตา |
+| `kick_player(room, uid)` | host | ทุกเฟส | กลางตา → ยกเลิกตา |
+| `transfer_host(room, uid)` | host | ทุกเฟส | สำรองกรณีเครื่อง host มีปัญหา |
+| `disband_room(room)` | host | ทุกเฟส | → CLOSED, ลบความลับทันที |
+| `update_settings(room, patch)` | host | LOBBY/RESULT | validate แล้ว merge |
+| `start_round(room)` | host | LOBBY/RESULT | เลือก Master → WORD_SELECT |
+| `skip_master(room)` | host | WORD_SELECT | Master คนถัดไป |
+| `submit_secret_word(room, word)` | Master | WORD_SELECT | สุ่ม Insider + แจกคำ → GUESSING |
+| `start_guess_timer(room)` | Master | GUESSING (manual timer) | เริ่มจับเวลา |
+| `mark_word_guessed(room, uid)` | Master | GUESSING | → VOTING |
+| `cast_vote(room, uid)` | ทุกคน | VOTING | โหวตครบ → RESULT อัตโนมัติ |
+| `finish_round(room)` | ทุกคน | GUESSING/VOTING ที่หมดเวลา | → RESULT (idempotent, ก่อนเวลา = `TOO_EARLY`) |
+| `cancel_round(room)` | host | WORD_SELECT/GUESSING/VOTING | → LOBBY ไม่เปิดเฉลย |
+| `get_server_time()` | ทุกคน | — | ใช้คำนวณ clock offset |
+
+### จุดที่ห้ามพัง (security invariants)
+
+1. คำไม่เคยผ่านเครื่องใครนอกจาก Master (Master พิมพ์ → `submit_secret_word` ตรง)
+2. ไม่มี RPC ไหนรับคำจาก host
+3. `revealed_word` / `revealed_role` ถูกเขียนโดย `private.resolve_round` เท่านั้น
+4. `finish_round` เปิดเฉลยได้เฉพาะเมื่อถึงเวลาจริง (กัน host กดจบเพื่อแอบดู)
+5. `cancel_round` / `disband_room` ไม่เปิดเฉลย
+
+ถ้าแก้ migration ให้รันชุดทดสอบใน §9 ซ้ำทุกครั้ง
+
+---
+
+## 5. Client
+
+```
+src/
+├── types/game.ts            ชนิดข้อมูล + ค่าคงที่ (ต้องตรงกับ schema)
+├── lib/
+│   ├── supabase.ts          client + ensureAnonymousSession()
+│   ├── rpc.ts               typed wrapper ของ RPC ทุกตัว (ทางเดียวที่ client เปลี่ยนข้อมูล)
+│   ├── errors.ts            GameError + รหัส error จาก SQL
+│   ├── serverClock.ts       syncServerClock() / serverNow()
+│   ├── words.ts             คลังคำ + pickRandomWord()
+│   └── i18n.tsx             I18nProvider / useI18n() / translate()
+├── game/rules.ts            กติกาแบบ pure function (โหมดเครื่องเดียว, ตรงกับ SQL)
+├── hooks/
+│   ├── useAnonymousAuth.ts  ล็อกอินเงียบ (เฉพาะโหมดแยกเครื่อง)
+│   ├── useMultiplayerRoom.ts state + Realtime + actions ของห้อง
+│   ├── useLocalGame.ts      reducer โหมดเครื่องเดียว
+│   └── useCountdown.ts      นับถอยหลัง + formatMs()
+├── components/              RoleRevealCard, CountdownTimer, PlayerList, SettingsPanel, ErrorBanner
+├── screens/
+│   ├── HomeScreen.tsx
+│   ├── multiplayer/         MultiplayerGame (สลับตามเฟส), Lobby, WordSelect, Guessing, Voting, Result
+│   └── local/LocalGame.tsx
+└── data/
+    ├── words/{th,en}.json   คลังคำแยกหมวด (id หมวดต้องตรงกันทุกภาษา)
+    └── locales/{th,en}.json ข้อความ UI (th = ต้นฉบับ)
+```
+
+### `useMultiplayerRoom`
+
+| ข้อมูล | ได้มาจาก |
+|---|---|
+| `room` | Realtime UPDATE บน `rooms` |
+| `players` | refetch เมื่อ `rooms` หรือ `room_players` เปลี่ยน |
+| `secret` | ดึงเมื่อเข้า GUESSING / VOTING / RESULT |
+| `votes` | ดึงเมื่อ RESULT |
+
+- Realtime **DELETE event กรองด้วย filter ไม่ได้** แต่ทุกการลบผู้เล่นจะ update `rooms.master_queue` ด้วย → จับได้จาก UPDATE ของ `rooms`
+- กลับมา `SUBSCRIBED` (เน็ตกลับมา) → refetch ทั้งหมด
+- นาฬิกาใช้ `serverNow()` เสมอ หมดเวลาแล้วเครื่องไหนก็เรียก `finish_round` ได้ (ซ้ำได้)
+- ห้องเป็น `CLOSED` หรือไม่พบตัวเองใน `players` (โดนเตะ) → กลับหน้าแรก
+
+### การจำสถานะ
+
+| key | ที่เก็บ | ใช้ทำอะไร |
+|---|---|---|
+| session ของ Supabase | localStorage (จัดการโดย supabase-js) | refresh แล้วยังเป็น user เดิม |
+| `insider.roomId` | sessionStorage | refresh แล้วกลับเข้าห้องเดิม |
+| `insider.nickname` | localStorage | จำชื่อเล่น |
+| `?room=ABCD` | URL | ลิงก์เชิญ / QR เติมรหัสให้อัตโนมัติ |
+
+### Error
+
+SQL `raise exception 'NOT_HOST'` → `toGameError()` → `GameError.code` → ข้อความจาก `locales/*.json` คีย์ `error.<CODE>`
+เพิ่มรหัสใหม่ต้องแก้ 3 ที่: SQL, `ERROR_CODES` ใน `errors.ts`, locales ทุกภาษา
+
+---
+
+## 6. โหมดเครื่องเดียว
+
+```
+SETUP → WORD_SELECT (ส่งเครื่องให้ Master พิมพ์/สุ่มคำ)
+      → ROLE_REVEAL (ส่งต่อทีละคน ยกเว้น Master — แตะค้างดู แล้ว "ซ่อนและส่งต่อ")
+      → GUESSING → VOTING → RESULT → ตาต่อไป
+```
+
+- ไม่เรียก Supabase เลย (อย่าเรียก `ensureAnonymousSession()` ในโหมดนี้)
+- กติกาเรียกจาก `src/game/rules.ts` ชุดเดียวกับที่ต้องตรงกับ SQL
+- การโหวตยังเป็น TODO: ส่งเครื่องทีละคน หรือชี้พร้อมกันแล้วให้ Master กรอกผล
+
+---
+
+## 7. คำศัพท์และภาษา
+
+- เพิ่มหมวด: เพิ่ม `{ id, title, words[] }` ใน **ทุก** `words/*.json` ด้วย `id` เดียวกัน
+- เพิ่มภาษา: สร้าง `words/<lang>.json` + `locales/<lang>.json`, เพิ่มใน `Language`, `BANKS`, `LOCALES` และเงื่อนไข `language in ('th','en')` ใน `update_settings` (SQL)
+- คำอยู่ฝั่ง client เท่านั้น — Master สุ่มบนเครื่องตัวเอง ไม่มีใครเห็นตัวเลือก
+- `npm run check:data` เช็ก id หมวดตรงกัน, คำซ้ำ, คำยาวเกิน, key ของ locale ครบ
+
+---
+
+## 8. Setup
+
+1. สร้างโปรเจกต์ Supabase
+2. **Authentication → Sign In / Providers → เปิด Anonymous Sign-Ins** (แนะนำเปิด CAPTCHA ด้วย)
+3. SQL Editor → รัน `supabase/migrations/20261130000000_insider.sql`
+   (หรือ `supabase db push` ถ้าใช้ Supabase CLI)
+4. ถ้าต้องการล้างห้องอัตโนมัติ: เปิด extension `pg_cron` แล้วรันบล็อกท้ายไฟล์ migration
+5. `cp .env.example .env` ใส่ URL + anon key
+6. `npm install && npm run dev`
+
+---
+
+## 9. ทดสอบ
+
+### ฐานข้อมูล (ทดสอบแล้วกับ Postgres 16 + stub ของ auth)
+
+- [x] สร้างห้อง + เข้าห้อง 8 คน
+- [x] เขียนตารางตรงไม่ได้ (`permission denied`)
+- [x] คนที่ไม่ใช่ host เริ่มตาไม่ได้ (`NOT_HOST`)
+- [x] host ส่งคำแทน Master ไม่ได้ (`NOT_MASTER`), จบตาก่อนเวลาไม่ได้ (`TOO_EARLY`)
+- [x] แต่ละคนอ่าน `player_secrets` ได้แถวเดียว, ชาวบ้านได้ `secret_word = null`
+- [x] 8 ตา → Master ครบ 8 คน, รอบใหม่ไม่ซ้ำคนล่าสุด
+- [x] โหวตครบ → RESULT อัตโนมัติ, เฉลยถูก, เห็นโหวตทั้งหมดตอน RESULT
+- [x] หมดเวลา → `NOT_GUESSED`, `finish_round` เรียกซ้ำได้
+- [x] ออกกลางตา → ยกเลิกตาไม่เปิดเฉลย, host ออกไม่ได้, ยุบห้องแล้วความลับหมด
+
+### ยังต้องทดสอบบน Supabase จริง
+
+- [ ] Realtime: ทุกเครื่องเห็นการเปลี่ยนเฟส / คนเข้าออก / ยุบห้อง
+- [ ] refresh กลางเกมแล้วกลับเข้าห้องเดิม (ทุกเฟส)
+- [ ] clock offset: ปรับเวลาเครื่องผิด ๆ แล้วนาฬิกายังตรง
+- [ ] เน็ตหลุดแล้วกลับมา
+
+---
+
+## 10. งานที่เหลือ (แนะนำตามลำดับ)
+
+**M1 — เล่นได้จริงแบบแยกเครื่อง**
+- [ ] ตั้ง Supabase + รัน migration + เทสต์ Realtime กับมือถือ 4 เครื่อง
+- [ ] ยืนยันก่อนกด: ยุบห้อง, เตะ, ยกเลิกตา, มีคนทายถูก
+- [ ] ปุ่มแชร์ลิงก์เชิญ + QR code
+
+**M2 — โหมดเครื่องเดียว**
+- [ ] UI โหวต (ส่งเครื่อง / Master กรอกผล)
+- [ ] กันกดย้อนกลับของเบราว์เซอร์ระหว่างเกม
+
+**M3 — ขัดเกลา**
+- [ ] ดีไซน์จริง (ตอนนี้ UI เป็นโครง Tailwind พื้นฐาน, ดู `TODO(UI)` ในโค้ด)
+- [ ] เสียง/สั่นเตือนเวลาใกล้หมด
+- [ ] ขยายคลังคำ (หมวดละ 40–50 คำ) + หมวดใหม่
+- [ ] ปุ่มสลับภาษา
+- [ ] PWA (ติดตั้งบนหน้าจอ, เล่นโหมดเครื่องเดียวออฟไลน์)
+
+**ทางเลือกในอนาคต**
+- [ ] ขั้นโหวต "คนทายถูกเป็น Insider ไหม" ตามกติกาต้นฉบับ
+- [ ] คะแนนสะสมข้ามตา
+- [ ] สร้าง TypeScript types จาก DB: `supabase gen types typescript`

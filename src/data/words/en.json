@@ -1,0 +1,25 @@
+{
+  "language": "en",
+  "categories": [
+    {
+      "id": "objects",
+      "title": "Everyday objects",
+      "words": ["Nail clipper", "Charging cable", "Folding umbrella", "Sticky tape", "Coat hanger", "Toothbrush", "Kettle", "Sunglasses", "House key", "Body pillow"]
+    },
+    {
+      "id": "food",
+      "title": "Food & drinks",
+      "words": ["Korean BBQ", "Thai tea", "Mango sticky rice", "Papaya salad", "Instant noodles", "Bubble tea", "Omelette", "Pancake", "Green curry", "Donut"]
+    },
+    {
+      "id": "places",
+      "title": "Places",
+      "words": ["Convenience store", "Cinema", "Train station", "Night market", "Library", "Theme park", "Hospital", "Beach", "Temple", "Gym"]
+    },
+    {
+      "id": "animals",
+      "title": "Animals",
+      "words": ["Capybara", "Orange cat", "Penguin", "Shark", "Lizard", "Butterfly", "Elephant", "Hippopotamus", "Owl", "Starfish"]
+    }
+  ]
+}
