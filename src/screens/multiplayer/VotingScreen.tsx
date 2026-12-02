@@ -4,7 +4,9 @@ import { useI18n } from '../../lib/i18n';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
 import { RoleRevealCard } from '../../components/RoleRevealCard';
-import { Badge, TimeUpNote } from '../../components/kit';
+import { AbstainButton, Badge, TimeUpNote } from '../../components/kit';
+
+const ABSTAIN = 'ABSTAIN'; // สถานะในเครื่องเท่านั้น — ส่งไป server เป็น null
 
 // โหวตได้ทุกคน (รวม Master) — ห้ามโหวตตัวเองและ Master, เปลี่ยนใจได้จนหมดเวลา
 // นาฬิกาทรายพลิก: ทรายที่ไหลลงไปตอนทายคำ = เวลาโหวต
@@ -38,6 +40,15 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
             if (!(await actions.castVote(player.user_uid))) setMyVote(previous);
           },
         }))}
+      />
+
+      <AbstainButton
+        selected={myVote === ABSTAIN}
+        onClick={async () => {
+          const previous = myVote;
+          setMyVote(ABSTAIN);
+          if (!(await actions.castVote(null))) setMyVote(previous);
+        }}
       />
 
       {secret && <div className="pb-safe"><RoleRevealCard role={secret.role} word={secret.secret_word} /></div>}

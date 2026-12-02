@@ -71,9 +71,12 @@ export function timeoutVotingMs(settings: GameSettings): number {
  * คนที่ได้โหวตสูงสุด (ไม่เสมอ) เป็น Insider → INSIDER_CAUGHT
  * เสมอ / ไม่มีโหวต → INSIDER_WINS (house rule — ต้องแก้คู่กับ SQL)
  */
-export function tallyVotes(votes: Record<string, string>, roles: Record<string, Role>): Outcome {
+export function tallyVotes(votes: Record<string, string | null>, roles: Record<string, Role>): Outcome {
   const counts = new Map<string, number>();
-  for (const target of Object.values(votes)) counts.set(target, (counts.get(target) ?? 0) + 1);
+  // null = ไม่ประสงค์ลงคะแนน → ไม่นับให้ใคร (ตรงกับ resolve_round ใน SQL)
+  for (const target of Object.values(votes)) {
+    if (target !== null) counts.set(target, (counts.get(target) ?? 0) + 1);
+  }
 
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   if (sorted.length === 0) return 'INSIDER_WINS';

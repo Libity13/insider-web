@@ -164,6 +164,21 @@ export function ActionBar({ children }: { children: ReactNode }) {
   );
 }
 
+/** ปุ่มงดออกเสียงใต้รายชื่อโหวต (house rule) — กดแล้วนับว่าโหวตแล้ว แต่ไม่ให้คะแนนใคร */
+export function AbstainButton({ selected, onClick }: { selected: boolean; onClick: () => unknown }) {
+  const { t } = useI18n();
+  return (
+    <Button
+      variant="secondary"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn('border-dashed', selected && 'border-solid border-primary bg-primary/10 text-primary')}
+    >
+      {t('vote.abstain')}
+    </Button>
+  );
+}
+
 /** หมดเวลาทายคำแล้วเข้าโหวต (house rule) — บอกให้รู้ว่าทำไมไม่มีคนทายถูก */
 export function TimeUpNote() {
   const { t } = useI18n();

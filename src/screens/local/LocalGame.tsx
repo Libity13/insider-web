@@ -11,7 +11,7 @@ import { SettingsPanel } from '../../components/SettingsPanel';
 import { SecretWordField } from '../../components/SecretWordField';
 import { GameShell, useRoundSteps } from '../../components/GameShell';
 import { Reveal, roleTone } from '../../components/Reveal';
-import { ActionBar, Badge, Button, Field, IconButton, TimeUpNote } from '../../components/kit';
+import { AbstainButton, ActionBar, Badge, Button, Field, IconButton, TimeUpNote } from '../../components/kit';
 import { MAX_PLAYERS, MIN_PLAYERS, type GameSettings, type Role } from '../../types/game';
 
 export function LocalGame({ onExit }: { onExit: () => void }) {
@@ -95,7 +95,7 @@ export function LocalGame({ onExit }: { onExit: () => void }) {
 
       {state.phase === 'RESULT' && r && (
         <>
-          <Reveal outcome={r.outcome} word={r.word} />
+          <Reveal outcome={r.outcome} word={r.word} abstained={Object.values(r.votes).filter((target) => target === null).length} />
           <PlayerList
             items={state.players.map((player) => ({
               id: player.id,
@@ -341,13 +341,18 @@ function VoteStep({
   guesserId: string | null;
   remainingMs: number | null;
   capacityMs: number;
-  onVote: (voterId: string, targetId: string) => void;
+  onVote: (voterId: string, targetId: string | null) => void;
   onFinish: () => void;
 }) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const voter = players[index];
+  const vote = (targetId: string | null) => {
+    onVote(voter.id, targetId);
+    setIndex((current) => current + 1);
+    setReady(false);
+  };
 
   const timer = (
     <>
@@ -389,13 +394,10 @@ function VoteStep({
             id: player.id,
             name: player.name,
             badges: player.id === guesserId ? <Badge tone="sand">{t('vote.guessed')}</Badge> : null,
-            onClick: () => {
-              onVote(voter.id, player.id);
-              setIndex((current) => current + 1);
-              setReady(false);
-            },
+            onClick: () => vote(player.id),
           }))}
       />
+      <AbstainButton selected={false} onClick={() => vote(null)} />
     </>
   );
 }

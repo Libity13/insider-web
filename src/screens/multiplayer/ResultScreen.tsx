@@ -19,7 +19,7 @@ export function ResultScreen({ game, onExit }: Props) {
 
   return (
     <>
-      <Reveal outcome={room.outcome} word={room.revealed_word} />
+      <Reveal outcome={room.outcome} word={room.revealed_word} abstained={votes.filter((vote) => vote.target_uid === null).length} />
 
       <PlayerList
         items={players.map((player) => ({

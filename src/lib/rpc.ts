@@ -51,7 +51,8 @@ export const rpc = {
     call<void>('mark_word_guessed', { p_room_id: roomId, p_guesser_uid: guesserUid }),
 
   /** ทุกคน: โหวต (เปลี่ยนใจได้จนหมดเวลา) */
-  castVote: (roomId: string, targetUid: string) =>
+  /** targetUid = null → ไม่ประสงค์ลงคะแนน (นับว่าโหวตแล้ว แต่ไม่ให้คะแนนใคร) */
+  castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
 
   /** ใครก็เรียกได้เมื่อนาฬิกาหมด — idempotent, ก่อนเวลาจะได้ TOO_EARLY */

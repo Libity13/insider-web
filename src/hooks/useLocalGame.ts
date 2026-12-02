@@ -31,7 +31,7 @@ export interface LocalRound {
   guessStartedAt: number | null;
   endsAt: number | null;
   guesserId: string | null;
-  votes: Record<string, string>; // voterId → targetId
+  votes: Record<string, string | null>; // voterId → targetId (null = ไม่ประสงค์ลงคะแนน)
   outcome: Outcome | null;
 }
 
@@ -55,7 +55,7 @@ type Action =
   | { type: 'NEXT_REVEAL'; now: number }
   | { type: 'START_TIMER'; now: number }
   | { type: 'MARK_GUESSED'; guesserId: string; now: number }
-  | { type: 'CAST_VOTE'; voterId: string; targetId: string }
+  | { type: 'CAST_VOTE'; voterId: string; targetId: string | null }
   | { type: 'FINISH'; now: number }
   | { type: 'BACK_TO_SETUP' };
 
@@ -173,7 +173,7 @@ function reducer(state: LocalState, action: Action): LocalState {
     case 'CAST_VOTE': {
       const r = state.round;
       if (state.phase !== 'VOTING' || !r) return state;
-      if (action.targetId === action.voterId || action.targetId === r.masterId) return state;
+      if (action.targetId !== null && (action.targetId === action.voterId || action.targetId === r.masterId)) return state;
       return { ...state, round: { ...r, votes: { ...r.votes, [action.voterId]: action.targetId } } };
     }
 
@@ -207,7 +207,7 @@ export function useLocalGame() {
       nextReveal: () => dispatch({ type: 'NEXT_REVEAL', now: Date.now() }),
       startTimer: () => dispatch({ type: 'START_TIMER', now: Date.now() }),
       markGuessed: (guesserId: string) => dispatch({ type: 'MARK_GUESSED', guesserId, now: Date.now() }),
-      castVote: (voterId: string, targetId: string) => dispatch({ type: 'CAST_VOTE', voterId, targetId }),
+      castVote: (voterId: string, targetId: string | null) => dispatch({ type: 'CAST_VOTE', voterId, targetId }),
       finish: () => dispatch({ type: 'FINISH', now: Date.now() }),
       backToSetup: () => dispatch({ type: 'BACK_TO_SETUP' }),
     }),

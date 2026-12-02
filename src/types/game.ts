@@ -73,6 +73,6 @@ export interface Vote {
   room_id: string;
   round_no: number;
   voter_uid: string;
-  target_uid: string;
+  target_uid: string | null;   // null = ไม่ประสงค์ลงคะแนน
   voted_at: string;
 }
