@@ -11,7 +11,7 @@ import { SettingsPanel } from '../../components/SettingsPanel';
 import { SecretWordField } from '../../components/SecretWordField';
 import { GameShell, useRoundSteps } from '../../components/GameShell';
 import { Reveal, roleTone } from '../../components/Reveal';
-import { ActionBar, Badge, Button, Field, IconButton } from '../../components/kit';
+import { ActionBar, Badge, Button, Field, IconButton, TimeUpNote } from '../../components/kit';
 import { MAX_PLAYERS, MIN_PLAYERS, type GameSettings, type Role } from '../../types/game';
 
 export function LocalGame({ onExit }: { onExit: () => void }) {
@@ -22,10 +22,13 @@ export function LocalGame({ onExit }: { onExit: () => void }) {
   const r = state.round;
   const capacityMs = state.settings.guessingTimeSec * 1000;
 
+  // หมดเวลา: ทายคำ → โหวต, โหวต → เฉลย
+  // เช็ก endsAt จริงด้วย — ตอนเพิ่งเปลี่ยนเฟส isExpired ยังค้างค่าของเฟสก่อนอยู่หนึ่งจังหวะ
+  const endsAt = r?.endsAt ?? null;
   const timedOut = isExpired && (state.phase === 'GUESSING' || state.phase === 'VOTING');
   useEffect(() => {
-    if (timedOut) actions.finish();
-  }, [timedOut, actions]);
+    if (timedOut && endsAt != null && endsAt <= Date.now()) actions.finish();
+  }, [timedOut, endsAt, state.phase, actions]);
 
   return (
     <GameShell
@@ -346,7 +349,12 @@ function VoteStep({
   const [ready, setReady] = useState(false);
   const voter = players[index];
 
-  const timer = <CountdownTimer remainingMs={remainingMs} capacityMs={capacityMs} flipped />;
+  const timer = (
+    <>
+      <CountdownTimer remainingMs={remainingMs} capacityMs={capacityMs} flipped />
+      {!guesserId && <TimeUpNote />}
+    </>
+  );
 
   if (!voter) {
     return (

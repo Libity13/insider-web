@@ -10,6 +10,7 @@ export type Phase = 'LOBBY' | 'WORD_SELECT' | 'GUESSING' | 'VOTING' | 'RESULT' |
 
 export interface GameSettings {
   guessingTimeSec: number;      // 60–900
+  timeoutVotingSec: number;     // เวลาโหวตเมื่อหมดเวลาทายคำ (ไม่มีใครทายถูก) 30–600 — Host เลือก
   insiderCount: 1 | 2;          // 2 คนได้เมื่อผู้เล่น >= TWO_INSIDERS_MIN_PLAYERS
   hideInsiderCount: boolean;    // สุ่ม 1 หรือ 2 คน (เมื่อผู้เล่นพอ)
   manualStartTimer: boolean;    // Master กดเริ่มจับเวลาเอง
@@ -24,6 +25,7 @@ export const MIN_VOTING_SEC = 30;
 
 export const DEFAULT_SETTINGS: GameSettings = {
   guessingTimeSec: 300,
+  timeoutVotingSec: 120,
   insiderCount: 1,
   hideInsiderCount: false,
   manualStartTimer: false,

@@ -4,7 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
 import { RoleRevealCard } from '../../components/RoleRevealCard';
-import { Badge } from '../../components/kit';
+import { Badge, TimeUpNote } from '../../components/kit';
 
 // โหวตได้ทุกคน (รวม Master) — ห้ามโหวตตัวเองและ Master, เปลี่ยนใจได้จนหมดเวลา
 // นาฬิกาทรายพลิก: ทรายที่ไหลลงไปตอนทายคำ = เวลาโหวต
@@ -19,6 +19,7 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
   return (
     <>
       <CountdownTimer remainingMs={remainingMs} capacityMs={room.settings.guessingTimeSec * 1000} flipped />
+      {!room.guesser_uid && <TimeUpNote />}
 
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-3xl leading-tight">{t('vote.title')}</h2>

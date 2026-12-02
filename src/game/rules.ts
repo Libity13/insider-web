@@ -62,6 +62,11 @@ export function votingDurationMs(guessStartedAt: number, guessedAt: number, gues
   return Math.max(elapsed, MIN_VOTING_SEC * 1000);
 }
 
+/** หมดเวลาทายคำ (ไม่มีใครทายถูก) → โหวตตามเวลาที่ Host ตั้ง (house rule — ตรงกับ finish_round ใน SQL) */
+export function timeoutVotingMs(settings: GameSettings): number {
+  return (settings.timeoutVotingSec ?? 120) * 1000;
+}
+
 /**
  * คนที่ได้โหวตสูงสุด (ไม่เสมอ) เป็น Insider → INSIDER_CAUGHT
  * เสมอ / ไม่มีโหวต → INSIDER_WINS (house rule — ต้องแก้คู่กับ SQL)

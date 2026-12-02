@@ -140,12 +140,15 @@ export function useMultiplayerRoom(roomId: string | null, userId: string | null)
   }, [phase, roundNo, fetchSecret, fetchVotes]);
 
   // ---------- timer + auto finish ----------
-  const { remainingMs, isExpired } = useCountdown(room?.phase_ends_at ?? null, serverNow);
+  const phaseEndsAt = room?.phase_ends_at ?? null;
+  const { remainingMs, isExpired } = useCountdown(phaseEndsAt, serverNow);
   // นาฬิกาเครื่องเราอาจเร็วกว่า server เล็กน้อย (offset คลาดได้ ~ครึ่งของ round-trip)
   // → finish_round ได้ TOO_EARLY ต้องลองใหม่ ไม่งั้นทุกเครื่องค้างที่ 0:00
   // หยุดเมื่อเปลี่ยนเฟส (Realtime ส่ง RESULT มา → cleanup) หรือครบจำนวนครั้ง
   useEffect(() => {
     if (!roomId || !isExpired || (phase !== 'GUESSING' && phase !== 'VOTING')) return;
+    // ตอนเพิ่งเปลี่ยนเฟส (ทายคำ → โหวต) isExpired ยังค้างค่าเก่าหนึ่งจังหวะ — เช็กเวลาจบของเฟสปัจจุบันจริง
+    if (!phaseEndsAt || new Date(phaseEndsAt).getTime() > serverNow()) return;
     let cancelled = false;
     let timer: number | undefined;
 
@@ -167,7 +170,7 @@ export function useMultiplayerRoom(roomId: string | null, userId: string | null)
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [roomId, isExpired, phase]);
+  }, [roomId, isExpired, phase, phaseEndsAt]);
 
   // ---------- derived ----------
   const derived = useMemo(() => {

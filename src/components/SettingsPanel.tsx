@@ -64,6 +64,24 @@ export function SettingsPanel({ settings, playerCount, editable, onChange }: Pro
         </ToggleGroup>
       </Group>
 
+      <Group label={t('settings.timeoutVoting')}>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="pill"
+          spacing={2}
+          className={CHIPS}
+          disabled={locked}
+          aria-label={t('settings.timeoutVoting')}
+          value={String(settings.timeoutVotingSec ?? 120)}
+          onValueChange={(v) => v && onChange({ timeoutVotingSec: Number(v) })}
+        >
+          {[60, 120, 180].map((s) => (
+            <ToggleGroupItem key={s} value={String(s)}>{t('settings.minutes', { n: s / 60 })}</ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Group>
+
       <Group label={t('settings.insiderCount')} note={twoAllowed ? undefined : t('settings.twoInsiders', { min: TWO_INSIDERS_MIN_PLAYERS })}>
         <ToggleGroup
           type="single"

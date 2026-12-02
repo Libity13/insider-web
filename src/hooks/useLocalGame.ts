@@ -5,7 +5,7 @@
 //       → GUESSING → VOTING → RESULT → (startRound อีกตา)
 
 import { useCallback, useMemo, useReducer } from 'react';
-import { assignRoles, nextMaster, tallyVotes, votingDurationMs } from '../game/rules';
+import { assignRoles, nextMaster, tallyVotes, timeoutVotingMs, votingDurationMs } from '../game/rules';
 import {
   DEFAULT_SETTINGS,
   MAX_PLAYERS,
@@ -56,7 +56,7 @@ type Action =
   | { type: 'START_TIMER'; now: number }
   | { type: 'MARK_GUESSED'; guesserId: string; now: number }
   | { type: 'CAST_VOTE'; voterId: string; targetId: string }
-  | { type: 'FINISH' }
+  | { type: 'FINISH'; now: number }
   | { type: 'BACK_TO_SETUP' };
 
 const initialState: LocalState = {
@@ -180,8 +180,12 @@ function reducer(state: LocalState, action: Action): LocalState {
     case 'FINISH': {
       const r = state.round;
       if (!r || (state.phase !== 'GUESSING' && state.phase !== 'VOTING')) return state;
-      const outcome = state.phase === 'GUESSING' ? 'NOT_GUESSED' : tallyVotes(r.votes, r.roles);
-      return { ...state, phase: 'RESULT', round: { ...r, outcome } };
+      // house rule: หมดเวลาทายคำ → ยังได้โหวตหา Insider (เวลาตาม timeoutVotingSec) — ตรงกับ finish_round ใน SQL
+      if (state.phase === 'GUESSING') {
+        if (r.endsAt == null) return state; // ยังไม่เริ่มจับเวลา
+        return { ...state, phase: 'VOTING', round: { ...r, guesserId: null, endsAt: action.now + timeoutVotingMs(state.settings) } };
+      }
+      return { ...state, phase: 'RESULT', round: { ...r, outcome: tallyVotes(r.votes, r.roles) } };
     }
 
     case 'BACK_TO_SETUP':
@@ -204,7 +208,7 @@ export function useLocalGame() {
       startTimer: () => dispatch({ type: 'START_TIMER', now: Date.now() }),
       markGuessed: (guesserId: string) => dispatch({ type: 'MARK_GUESSED', guesserId, now: Date.now() }),
       castVote: (voterId: string, targetId: string) => dispatch({ type: 'CAST_VOTE', voterId, targetId }),
-      finish: () => dispatch({ type: 'FINISH' }),
+      finish: () => dispatch({ type: 'FINISH', now: Date.now() }),
       backToSetup: () => dispatch({ type: 'BACK_TO_SETUP' }),
     }),
     [],
