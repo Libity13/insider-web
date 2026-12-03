@@ -19,7 +19,7 @@ export interface GameSettings {
 }
 
 export const MIN_PLAYERS = 4;
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 10; // ต้องตรงกับ join_room (SQL)
 export const TWO_INSIDERS_MIN_PLAYERS = 7;
 export const MIN_VOTING_SEC = 30;
 
