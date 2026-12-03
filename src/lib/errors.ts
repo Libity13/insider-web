@@ -19,6 +19,8 @@ export const ERROR_CODES = [
   'SETTINGS_INVALID',
   'HOST_CANNOT_LEAVE',
   'CODE_ALLOCATION_FAILED',
+  'NOT_COMMON',
+  'ALREADY_ACCUSED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';

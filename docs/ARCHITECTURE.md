@@ -120,6 +120,7 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 | `submit_secret_word(room, word)` | Master | WORD_SELECT | สุ่ม Insider + แจกคำ → GUESSING |
 | `start_guess_timer(room)` | Master | GUESSING (manual timer) | เริ่มจับเวลา |
 | `mark_word_guessed(room, uid)` | Master | GUESSING | → VOTING |
+| `accuse_insider(room, uid)` | ชาวบ้าน (คนละครั้ง) | GUESSING ที่เริ่มจับเวลา | ชี้ถูก → RESULT ทันที (INSIDER_CAUGHT), ชี้ผิด → ไม่มีโทษ — คืน true/false |
 | `cast_vote(room, uid)` | ทุกคน | VOTING | โหวตครบ → RESULT อัตโนมัติ |
 | `finish_round(room)` | ทุกคน | GUESSING/VOTING ที่หมดเวลา | GUESSING → VOTING, VOTING → RESULT (idempotent, ก่อนเวลา = `TOO_EARLY`) |
 | `cancel_round(room)` | host | WORD_SELECT/GUESSING/VOTING | → LOBBY ไม่เปิดเฉลย |
@@ -129,7 +130,7 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 
 1. คำไม่เคยผ่านเครื่องใครนอกจาก Master (Master พิมพ์ → `submit_secret_word` ตรง)
 2. ไม่มี RPC ไหนรับคำจาก host
-3. `revealed_word` / `revealed_role` ถูกเขียนโดย `private.resolve_round` เท่านั้น
+3. `revealed_word` / `revealed_role` ถูกเขียนโดย `private.reveal_round` เท่านั้น (ตอนจบตา: โหวต หรือชี้ตัวถูก)
 4. `finish_round` เปิดเฉลยได้เฉพาะเมื่อถึงเวลาจริง (กัน host กดจบเพื่อแอบดู)
 5. `cancel_round` / `disband_room` ไม่เปิดเฉลย
 
@@ -259,7 +260,12 @@ SETUP → WORD_SELECT (ส่งเครื่องให้ Master พิม�
 - [x] **ปุ่ม "ไม่ประสงค์ลงคะแนน" ตอนโหวต** — ต้องรัน `20261202010000_abstain_vote.sql` ใน SQL Editor
 - [x] **หมดเวลาทายคำแล้วยังได้โหวตหา Insider** (เดิมเฉลยทันที) — จับได้ = ชาวบ้านชนะ, เวลาโหวตให้ Host เลือก
       ⚠️ ต้องรัน `supabase/migrations/20261202000000_timeout_vote.sql` ใน SQL Editor ก่อน โหมดแยกเครื่องถึงจะใช้กติกานี้
-- [ ] **ปุ่ม "รู้ตัว Insider แล้ว" ระหว่างเล่น** (house rule ของวง):
+- [x] **ปุ่ม "รู้ตัว Insider แล้ว"** (โหมดแยกเครื่อง, migration `20261202020000_accuse_insider.sql`) — ตกลงแล้ว:
+      ชี้ได้เฉพาะชาวบ้าน คนละครั้ง / ชี้ผิดไม่มีโทษ (ทุกคนเห็น) / **ชี้ถูก = ชาวบ้านชนะทันที** ไม่ต้องทายคำต่อ
+      บทลงโทษของวง: Insider + Master หมดแก้ว (แสดงที่หน้าเฉลย — ข้อความใน locales `result.penalty`)
+      ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master (Insider กดแล้วโดนปฏิเสธบนเครื่องตัวเอง) — หน้าจอไม่ฟ้องบทบาท
+- [ ] ปุ่ม "รู้ตัว Insider แล้ว" ใน **โหมดเครื่องเดียว** — ต้องออกแบบใหม่: จอเดียวกัน ถ้า Insider กดแล้วถูกปฏิเสธ = เปิดตัวเอง
+- ~~บันทึกเดิมก่อนตกลงกติกา:~~
       ระหว่างทายคำ ถ้ามีคนจับได้ว่าใครเป็น Insider กดปุ่มชี้ตัวได้ทันที
       ถ้าเล่นจนจบแล้วยังไม่มีใครชี้ตัวได้ → เข้าสู่การโหวตหา Insider ตามเดิม
       ต้องแก้ 3 ที่: RPC ชี้ตัว + การตัดสินใน SQL (`resolve_round`), `rules.ts`, ปุ่ม/หน้าจอชี้ตัว (ทั้ง 2 โหมด)

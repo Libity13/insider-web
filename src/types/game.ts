@@ -58,7 +58,9 @@ export interface RoomPlayer {
   user_uid: string;
   nickname: string;
   has_voted: boolean;
-  revealed_role: Role | null;
+  revealed_role: Role | null;   // null จนถึง RESULT
+  accused_uid: string | null;    // คนที่ผู้เล่นนี้ชี้ว่าเป็น Insider ในตานี้ (house rule)
+  accused_correct: boolean | null;
   joined_at: string;
 }
 

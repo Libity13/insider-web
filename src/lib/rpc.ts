@@ -55,6 +55,10 @@ export const rpc = {
   castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
 
+  /** ชาวบ้าน: ชี้ตัว Insider ระหว่างทายคำ (คนละครั้ง) → true ถ้าชี้ถูก */
+  accuseInsider: (roomId: string, targetUid: string) =>
+    call<boolean>('accuse_insider', { p_room_id: roomId, p_target_uid: targetUid }),
+
   /** ใครก็เรียกได้เมื่อนาฬิกาหมด — idempotent, ก่อนเวลาจะได้ TOO_EARLY */
   finishRound: (roomId: string) => call<void>('finish_round', { p_room_id: roomId }),
 
