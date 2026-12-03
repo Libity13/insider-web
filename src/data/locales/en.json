@@ -58,6 +58,11 @@
   "guess.confirmGuessed": "Confirm the word is found",
   "guess.whoGuessed": "Who guessed it?",
   "timer.urgent": "Time is almost up",
+  "turn.yours": "Your turn to ask the Master!",
+  "turn.other": "{name}'s turn to ask",
+  "turn.next": "Next: {name}",
+  "turn.done": "Done asking",
+  "turn.skip": "Skip",
   "accuse.button": "I know the Insider",
   "accuse.pick": "Who is the Insider?",
   "accuse.rule": "One accusation per round. No penalty if wrong.",
@@ -125,6 +130,7 @@
   "error.CODE_ALLOCATION_FAILED": "Couldn't create a room code. Try again.",
   "error.NOT_COMMON": "Only commoners can accuse",
   "error.ALREADY_ACCUSED": "You already accused someone this round",
+  "error.NOT_YOUR_TURN": "It's not your turn yet",
   "error.NETWORK": "Network problem",
   "error.UNKNOWN": "Something went wrong"
 }

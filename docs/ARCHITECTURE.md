@@ -120,6 +120,7 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 | `submit_secret_word(room, word)` | Master | WORD_SELECT | สุ่ม Insider + แจกคำ → GUESSING |
 | `start_guess_timer(room)` | Master | GUESSING (manual timer) | เริ่มจับเวลา |
 | `mark_word_guessed(room, uid)` | Master | GUESSING | → VOTING |
+| `pass_question(room)` | คนที่ถึงตาถาม / Master (ข้าม) | GUESSING | ตาถามเลื่อนไปคนถัดไป (วนรอบ) |
 | `accuse_insider(room, uid)` | ชาวบ้าน (คนละครั้ง) | GUESSING ที่เริ่มจับเวลา | ชี้ถูก → RESULT ทันที (INSIDER_CAUGHT), ชี้ผิด → ไม่มีโทษ — คืน true/false |
 | `cast_vote(room, uid)` | ทุกคน | VOTING | โหวตครบ → RESULT อัตโนมัติ |
 | `finish_round(room)` | ทุกคน | GUESSING/VOTING ที่หมดเวลา | GUESSING → VOTING, VOTING → RESULT (idempotent, ก่อนเวลา = `TOO_EARLY`) |
@@ -264,7 +265,9 @@ SETUP → WORD_SELECT (ส่งเครื่องให้ Master พิม�
       ชี้ได้เฉพาะชาวบ้าน คนละครั้ง / ชี้ผิดไม่มีโทษ (ทุกคนเห็น) / **ชี้ถูก = ชาวบ้านชนะทันที** ไม่ต้องทายคำต่อ
       บทลงโทษของวง: Insider + Master หมดแก้ว (แสดงที่หน้าเฉลย — ข้อความใน locales `result.penalty`)
       ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master (Insider กดแล้วโดนปฏิเสธบนเครื่องตัวเอง) — หน้าจอไม่ฟ้องบทบาท
-- [ ] ปุ่ม "รู้ตัว Insider แล้ว" ใน **โหมดเครื่องเดียว** — ต้องออกแบบใหม่: จอเดียวกัน ถ้า Insider กดแล้วถูกปฏิเสธ = เปิดตัวเอง
+- [x] **บอกตาคนถามคำถาม Master** (โหมดแยกเครื่อง, migration `20261203010000_question_turns.sql`):
+      สุ่มลำดับทุกตาตอนเข้า GUESSING (ทุกคนยกเว้น Master, trigger บน `rooms`) → คนที่ถึงตากด "ถามแล้ว" ส่งต่อ, Master กด "ข้ามคนนี้" ได้
+- [ ] (งานรอง — วงเน้นเครื่องใครเครื่องมัน) ปุ่ม "รู้ตัว Insider แล้ว" ใน **โหมดเครื่องเดียว** — ต้องออกแบบใหม่: จอเดียวกัน ถ้า Insider กดแล้วถูกปฏิเสธ = เปิดตัวเอง
 - ~~บันทึกเดิมก่อนตกลงกติกา:~~
       ระหว่างทายคำ ถ้ามีคนจับได้ว่าใครเป็น Insider กดปุ่มชี้ตัวได้ทันที
       ถ้าเล่นจนจบแล้วยังไม่มีใครชี้ตัวได้ → เข้าสู่การโหวตหา Insider ตามเดิม

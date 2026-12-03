@@ -58,6 +58,11 @@
   "guess.confirmGuessed": "ยืนยันว่าทายถูก",
   "guess.whoGuessed": "ใครทายถูก?",
   "timer.urgent": "ใกล้หมดเวลา",
+  "turn.yours": "ตาคุณถาม Master!",
+  "turn.other": "ตาของ {name} ถาม",
+  "turn.next": "ถัดไป: {name}",
+  "turn.done": "ถามแล้ว",
+  "turn.skip": "ข้ามคนนี้",
   "accuse.button": "รู้ตัว Insider แล้ว",
   "accuse.pick": "คุณคิดว่าใครคือ Insider?",
   "accuse.rule": "ชี้ได้คนละครั้งต่อตา ชี้ผิดไม่มีโทษ",
@@ -125,6 +130,7 @@
   "error.CODE_ALLOCATION_FAILED": "สร้างรหัสห้องไม่สำเร็จ ลองใหม่",
   "error.NOT_COMMON": "เฉพาะชาวบ้านเท่านั้นที่ชี้ตัวได้",
   "error.ALREADY_ACCUSED": "คุณชี้ตัวไปแล้วในตานี้",
+  "error.NOT_YOUR_TURN": "ยังไม่ถึงตาคุณ",
   "error.NETWORK": "อินเทอร์เน็ตมีปัญหา",
   "error.UNKNOWN": "เกิดข้อผิดพลาด"
 }

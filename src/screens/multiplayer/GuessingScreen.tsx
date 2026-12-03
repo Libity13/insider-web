@@ -24,6 +24,11 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
   // ชี้ถูก = จบตาทันที (server) จึงเหลือแต่การชี้ผิดให้แสดงระหว่างทายคำ
   const canAccuse = !isMaster && timerStarted && !me.accused_uid;
   const back = () => setMode({ kind: 'main' });
+  // ตาถาม Master: ลำดับสุ่มทุกตา (server) — คนที่ถึงตากด "ถามแล้ว", Master กด "ข้ามคนนี้" ได้
+  const askOrder = room.ask_order ?? [];
+  const askerUid = askOrder.length > 0 ? askOrder[room.ask_index % askOrder.length] : null;
+  const nextUid = askOrder.length > 1 ? askOrder[(room.ask_index + 1) % askOrder.length] : null;
+  const myTurn = askerUid === me.user_uid;
 
   if (isMaster && mode.kind === 'pickGuesser') {
     return (
@@ -98,6 +103,26 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         label={master ? `Master · ${master.nickname}` : undefined}
       />
 
+      {askerUid && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`animate-rise rounded-2xl border px-4 py-3 text-center transition-colors ${
+            myTurn ? 'border-primary bg-primary/10' : 'border-border'
+          }`}
+        >
+          <p className={myTurn ? 'font-display text-2xl text-primary' : 'text-lg font-semibold'}>
+            {myTurn ? t('turn.yours') : t('turn.other', { name: nameOf(askerUid) })}
+          </p>
+          {nextUid && nextUid !== askerUid && <p className="text-sm text-muted-foreground">{t('turn.next', { name: nameOf(nextUid) })}</p>}
+          {isMaster && (
+            <Button variant="ghost" full={false} className="mx-auto mt-1 h-10" onClick={actions.passQuestion}>
+              {t('turn.skip')}
+            </Button>
+          )}
+        </div>
+      )}
+
       {accusations.length > 0 && (
         <ul className="space-y-1 text-center text-sm text-muted-foreground" aria-live="polite">
           {accusations.map((p) => (
@@ -109,6 +134,7 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
       <ActionBar>
         {isMaster && !timerStarted && <Button onClick={actions.startGuessTimer}>{t('guess.startTimer')}</Button>}
         {isMaster && timerStarted && <Button onClick={() => setMode({ kind: 'pickGuesser' })}>{t('guess.markGuessed')}</Button>}
+        {myTurn && <Button onClick={actions.passQuestion}>{t('turn.done')}</Button>}
         {canAccuse && (
           <Button variant="secondary" icon={<Search aria-hidden />} onClick={() => setMode({ kind: 'pickSuspect' })}>
             {t('accuse.button')}

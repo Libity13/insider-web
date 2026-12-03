@@ -55,6 +55,9 @@ export const rpc = {
   castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
 
+  /** คนที่ถึงตากด "ถามแล้ว" / Master กด "ข้ามคนนี้" → ตาถามเลื่อนไปคนถัดไป */
+  passQuestion: (roomId: string) => call<void>('pass_question', { p_room_id: roomId }),
+
   /** ชาวบ้าน: ชี้ตัว Insider ระหว่างทายคำ (คนละครั้ง) → true ถ้าชี้ถูก */
   accuseInsider: (roomId: string, targetUid: string) =>
     call<boolean>('accuse_insider', { p_room_id: roomId, p_target_uid: targetUid }),

@@ -49,6 +49,8 @@ export interface Room {
   phase_ends_at: string | null;
   outcome: Outcome | null;
   revealed_word: string | null;
+  ask_order: string[];   // ลำดับคนถาม Master ของตานี้ (สุ่มตอนเข้า GUESSING)
+  ask_index: number;     // ตำแหน่งคนที่ถึงตาถาม
   created_at: string;
   updated_at: string;
 }

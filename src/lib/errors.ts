@@ -21,6 +21,7 @@ export const ERROR_CODES = [
   'CODE_ALLOCATION_FAILED',
   'NOT_COMMON',
   'ALREADY_ACCUSED',
+  'NOT_YOUR_TURN',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';
