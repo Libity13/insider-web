@@ -12,10 +12,12 @@ const ABSTAIN = 'ABSTAIN'; // สถานะในเครื่องเท�
 // นาฬิกาทรายพลิก: ทรายที่ไหลลงไปตอนทายคำ = เวลาโหวต
 export function VotingScreen({ game }: { game: MultiplayerGame }) {
   const { t } = useI18n();
-  const { room, players, secret, me, remainingMs, votedCount, actions } = game;
+  const { room, players, secret, me, isMaster, remainingMs, votedCount, actions } = game;
   const [myVote, setMyVote] = useState<string | null>(null);
   if (!room || !me) return null;
 
+  // house rule: Master ห้ามโหวต — ตัวนับ "โหวตแล้ว x/y" จึงไม่นับ Master
+  const voterTotal = players.filter((player) => player.user_uid !== room.master_uid).length;
   const candidates = players.filter((player) => player.user_uid !== room.master_uid && player.user_uid !== me.user_uid);
 
   return (
@@ -25,9 +27,13 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
 
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-3xl leading-tight">{t('vote.title')}</h2>
-        <p className="shrink-0 text-sm text-haze">{t('vote.progress', { done: votedCount, total: players.length })}</p>
+        <p className="shrink-0 text-sm text-haze">{t('vote.progress', { done: votedCount, total: voterTotal })}</p>
       </div>
 
+      {isMaster ? (
+        <p className="rounded-2xl border border-border px-4 py-6 text-center text-muted-foreground">{t('vote.masterWaits')}</p>
+      ) : (
+        <>
       <PlayerList
         items={candidates.map((player) => ({
           id: player.user_uid,
@@ -50,6 +56,8 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
           if (!(await actions.castVote(null))) setMyVote(previous);
         }}
       />
+        </>
+      )}
 
       {secret && <div className="pb-safe"><RoleRevealCard role={secret.role} word={secret.secret_word} /></div>}
     </>

@@ -74,6 +74,7 @@
   "vote.progress": "Voted {done}/{total}",
   "vote.guessed": "Guessed it",
   "vote.abstain": "Abstain",
+  "vote.masterWaits": "The Master doesn't vote — waiting for everyone else",
   "vote.iAm": "I am {name}",
   "vote.seeResult": "See the vote",
   "result.word": "The word was",
@@ -131,6 +132,7 @@
   "error.NOT_COMMON": "Only commoners can accuse",
   "error.ALREADY_ACCUSED": "You already accused someone this round",
   "error.NOT_YOUR_TURN": "It's not your turn yet",
+  "error.MASTER_CANNOT_VOTE": "The Master can't vote",
   "error.NETWORK": "Network problem",
   "error.UNKNOWN": "Something went wrong"
 }

@@ -74,6 +74,7 @@
   "vote.progress": "โหวตแล้ว {done}/{total}",
   "vote.guessed": "ทายถูก",
   "vote.abstain": "ไม่ประสงค์ลงคะแนน",
+  "vote.masterWaits": "Master ไม่ต้องโหวต — รอทุกคนโหวตให้ครบ",
   "vote.iAm": "ฉันคือ {name}",
   "vote.seeResult": "ดูผลโหวต",
   "result.word": "คำปริศนาคือ",
@@ -131,6 +132,7 @@
   "error.NOT_COMMON": "เฉพาะชาวบ้านเท่านั้นที่ชี้ตัวได้",
   "error.ALREADY_ACCUSED": "คุณชี้ตัวไปแล้วในตานี้",
   "error.NOT_YOUR_TURN": "ยังไม่ถึงตาคุณ",
+  "error.MASTER_CANNOT_VOTE": "Master โหวตไม่ได้",
   "error.NETWORK": "อินเทอร์เน็ตมีปัญหา",
   "error.UNKNOWN": "เกิดข้อผิดพลาด"
 }

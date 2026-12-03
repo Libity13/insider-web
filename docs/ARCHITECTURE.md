@@ -53,7 +53,8 @@ Master **ไม่รู้** ว่าใครเป็น Insider
 
 - หมดเวลาทายคำ → **ยังได้โหวตหา Insider** (house rule จากการเล่นจริง 1 ธ.ค. 2026, migration `20261202000000_timeout_vote.sql`)
   ผลตัดสินเหมือนกรณีทายถูกทุกอย่าง — `NOT_GUESSED` ไม่ถูกใช้แล้ว (เก็บไว้ใน schema เพื่อข้อมูลเก่า)
-- โหวต: ทุกคนโหวตได้ (รวม Master) ห้ามโหวตตัวเองและ Master เปลี่ยนใจได้จนหมดเวลา
+- โหวต: **Master ห้ามโหวต** (house rule, migration `20261203020000_master_no_vote.sql`) — คนอื่นโหวตได้ ห้ามโหวตตัวเองและ Master เปลี่ยนใจได้จนหมดเวลา
+  โหวตครบ = ทุกคนยกเว้น Master → เฉลยทันที
 - **ไม่ประสงค์ลงคะแนน** (house rule, migration `20261202010000_abstain_vote.sql`): `votes.target_uid = null` นับว่าโหวตแล้ว แต่ไม่นับคะแนนให้ใคร — งดทั้งหมด = ไม่มีโหวต
 - คนที่ได้โหวตสูงสุด **ไม่เสมอ** และเป็น Insider → `INSIDER_CAUGHT` (Master + ชาวบ้านชนะ)
 - นอกนั้น (จับผิดคน / เสมอ / ไม่มีโหวต) → `INSIDER_WINS`
@@ -122,7 +123,7 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 | `mark_word_guessed(room, uid)` | Master | GUESSING | → VOTING |
 | `pass_question(room)` | คนที่ถึงตาถาม / Master (ข้าม) | GUESSING | ตาถามเลื่อนไปคนถัดไป (วนรอบ) |
 | `accuse_insider(room, uid)` | ชาวบ้าน (คนละครั้ง) | GUESSING ที่เริ่มจับเวลา | ชี้ถูก → RESULT ทันที (INSIDER_CAUGHT), ชี้ผิด → ไม่มีโทษ — คืน true/false |
-| `cast_vote(room, uid)` | ทุกคน | VOTING | โหวตครบ → RESULT อัตโนมัติ |
+| `cast_vote(room, uid)` | ทุกคนยกเว้น Master | VOTING | โหวตครบ → RESULT อัตโนมัติ |
 | `finish_round(room)` | ทุกคน | GUESSING/VOTING ที่หมดเวลา | GUESSING → VOTING, VOTING → RESULT (idempotent, ก่อนเวลา = `TOO_EARLY`) |
 | `cancel_round(room)` | host | WORD_SELECT/GUESSING/VOTING | → LOBBY ไม่เปิดเฉลย |
 | `get_server_time()` | ทุกคน | — | ใช้คำนวณ clock offset |

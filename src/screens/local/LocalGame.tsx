@@ -347,7 +347,9 @@ function VoteStep({
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
-  const voter = players[index];
+  // house rule: Master ห้ามโหวต → ส่งมือถือเฉพาะคนที่ไม่ใช่ Master
+  const voters = players.filter((player) => player.id !== masterId);
+  const voter = voters[index];
   const vote = (targetId: string | null) => {
     onVote(voter.id, targetId);
     setIndex((current) => current + 1);
@@ -385,7 +387,7 @@ function VoteStep({
     <>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-3xl leading-tight">{t('vote.title')}</h2>
-        <p className="shrink-0 text-sm text-haze">{t('vote.progress', { done: index, total: players.length })}</p>
+        <p className="shrink-0 text-sm text-haze">{t('vote.progress', { done: index, total: voters.length })}</p>
       </div>
       <PlayerList
         items={players
