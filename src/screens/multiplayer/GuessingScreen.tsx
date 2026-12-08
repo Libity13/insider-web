@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
 import type { MultiplayerGame } from '../../hooks/useMultiplayerRoom';
 import { useI18n } from '../../lib/i18n';
 import { inPersonAskOrder } from '../../game/seats';
 import { RoleRevealCard } from '../../components/RoleRevealCard';
+import { InsiderMark } from '../../components/InsiderMark';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
 import { ActionBar, Button, ConfirmButton } from '../../components/kit';
@@ -78,7 +78,7 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
     return (
       <>
         <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-2 text-center">
-          <Search aria-hidden className="size-8 text-destructive" />
+          <InsiderMark className="size-12 text-destructive" />
           <p className="font-display text-3xl leading-tight">{t('accuse.confirm', { name: nameOf(mode.uid) })}</p>
           <p className="text-sm text-muted-foreground">{t('accuse.rule')}</p>
         </div>
@@ -156,7 +156,7 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         {isMaster && !timerStarted && <Button onClick={actions.startGuessTimer}>{t('guess.startTimer')}</Button>}
         {isMaster && timerStarted && <Button onClick={() => setMode({ kind: 'pickGuesser' })}>{t('guess.markGuessed')}</Button>}
         {canAccuse && (
-          <Button variant="secondary" icon={<Search aria-hidden />} onClick={() => setMode({ kind: 'pickSuspect' })}>
+          <Button variant="secondary" icon={<InsiderMark className="size-6" />} onClick={() => setMode({ kind: 'pickSuspect' })}>
             {t('accuse.button')}
           </Button>
         )}

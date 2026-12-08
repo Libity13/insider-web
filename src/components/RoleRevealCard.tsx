@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { Eye } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import type { Role } from '../types/game';
+import { InsiderMark } from './InsiderMark';
 
 interface Props {
   role: Role;
@@ -49,6 +50,7 @@ export function RoleRevealCard({ role, word, compact = false }: Props) {
       <div className={`grid place-items-center ${compact ? 'min-h-20' : 'min-h-36'}`}>
         {visible ? (
           <div className="space-y-3">
+            {role === 'INSIDER' && <InsiderMark className={`mx-auto text-ember ${compact ? 'size-10' : 'size-16'}`} />}
             <p className={`font-display text-3xl leading-tight ${ROLE_TEXT[role]}`}>{t(`role.${role}`)}</p>
             {word && (
               <div>

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Smartphone } from 'lucide-react';
+import { DoorOpen, Plus, Smartphone } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import { toGameError, type GameError } from '../lib/errors';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Hourglass } from '../components/Hourglass';
+import { InsiderMark } from '../components/InsiderMark';
 import { Button, Field } from '../components/kit';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import type { Language } from '../types/game';
 
 interface Props {
@@ -13,14 +14,22 @@ interface Props {
   onPassAndPlay: () => void;
 }
 
+type Mode = 'join' | 'create';
 const NICKNAME_KEY = 'insider.nickname';
+
+// แท็บแยก "เข้าห้อง | สร้างห้อง" — แต่ละแท็บมีปุ่มหลักปุ่มเดียว กันกดผิด
+// เปิดที่ "เข้าห้อง" เป็นค่าเริ่มต้น (ในวงมีคนสร้างห้องคนเดียว ที่เหลือเข้าห้อง)
+const TRIGGER =
+  '!h-full rounded-xl text-base font-semibold data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-transparent dark:data-active:bg-primary dark:data-active:text-primary-foreground';
 
 export function HomeScreen({ initialCode = '', onEnterRoom, onPassAndPlay }: Props) {
   const { t, lang, setLang } = useI18n();
   const [nickname, setNickname] = useState(() => localStorage.getItem(NICKNAME_KEY) ?? '');
   const [code, setCode] = useState(initialCode);
+  const [mode, setMode] = useState<Mode>('join');
   const [error, setError] = useState<GameError | null>(null);
   const hasName = nickname.trim().length > 0;
+  const canJoin = hasName && code.length === 4;
 
   const withSession = async (fn: (api: typeof import('../lib/rpc')['rpc']) => Promise<string>) => {
     setError(null);
@@ -37,10 +46,10 @@ export function HomeScreen({ initialCode = '', onEnterRoom, onPassAndPlay }: Pro
 
   const create = () => withSession(async (rpc) => (await rpc.createRoom(nickname)).room_id);
   const join = () => withSession((rpc) => rpc.joinRoom(code, nickname));
+  // Enter ทำตามแท็บที่เปิดอยู่เท่านั้น
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!hasName) return;
-    void (code.length === 4 ? join() : create());
+    if (mode === 'join' ? canJoin : hasName) void (mode === 'join' ? join() : create());
   };
 
   return (
@@ -59,15 +68,15 @@ export function HomeScreen({ initialCode = '', onEnterRoom, onPassAndPlay }: Pro
         ))}
       </nav>
 
-      <header className="flex flex-col items-center pt-6 pb-10 text-center">
-        <Hourglass fraction={0.62} className="mb-6 h-24 w-auto" />
-        <h1 className="font-display text-6xl leading-tight text-paper">{t('app.title')}</h1>
+      <header className="flex flex-col items-center pt-2 pb-8 text-center">
+        <InsiderMark className="mb-3 size-20 text-sand" />
+        <h1 className="font-display text-[clamp(2.75rem,13vw,3.75rem)] leading-tight whitespace-nowrap text-paper">{t('app.title')}</h1>
         <p className="mt-2 text-haze">{t('app.subtitle')}</p>
       </header>
 
       <ErrorBanner error={error} onClose={() => setError(null)} />
 
-      <form onSubmit={onSubmit} className="mt-4 space-y-4">
+      <form onSubmit={onSubmit} className="mt-4 space-y-5">
         <Field
           label={t('home.nickname')}
           maxLength={20}
@@ -75,30 +84,41 @@ export function HomeScreen({ initialCode = '', onEnterRoom, onPassAndPlay }: Pro
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
         />
-        <Button disabled={!hasName} onClick={create}>{t('home.createRoom')}</Button>
 
-        <div className="flex items-center gap-3 py-1 text-sm text-haze" aria-hidden>
-          <span className="h-px flex-1 bg-line" />
-          {t('home.or')}
-          <span className="h-px flex-1 bg-line" />
-        </div>
+        <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)} className="gap-4">
+          <TabsList className="grid !h-13 w-full grid-cols-2 rounded-2xl bg-card p-1">
+            <TabsTrigger value="join" className={TRIGGER}>
+              <DoorOpen aria-hidden className="size-5" />
+              {t('home.joinRoom')}
+            </TabsTrigger>
+            <TabsTrigger value="create" className={TRIGGER}>
+              <Plus aria-hidden className="size-5" />
+              {t('home.createRoom')}
+            </TabsTrigger>
+          </TabsList>
 
-        <div className="flex items-end gap-2">
-          <Field
-            label={t('home.roomCode')}
-            className="w-36"
-            maxLength={4}
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-            style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.3em' }}
-          />
-          <Button variant="secondary" className="flex-1" disabled={!hasName || code.length !== 4} onClick={join}>
-            {t('home.joinRoom')}
-          </Button>
-        </div>
+          <TabsContent value="join" className="space-y-3">
+            <Field
+              label={t('home.roomCode')}
+              maxLength={4}
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="ABCD"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              inputClassName="text-center font-mono text-2xl tracking-[0.5em]"
+            />
+            <p className="text-sm text-haze">{t('home.joinHint')}</p>
+            <Button disabled={!canJoin} onClick={join}>{t('home.joinRoom')}</Button>
+          </TabsContent>
+
+          <TabsContent value="create" className="space-y-3">
+            <p className="rounded-2xl border border-line px-4 py-3 text-haze">{t('home.createHint')}</p>
+            <Button disabled={!hasName} onClick={create}>{t('home.createRoom')}</Button>
+          </TabsContent>
+        </Tabs>
         <button type="submit" hidden />
       </form>
 

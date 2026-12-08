@@ -3,7 +3,8 @@
 //   * ทายถูก / หมดเวลา แล้วเข้าโหวต → "ยังหา Insider ไม่ได้ — โหวตต่อ"
 // ประกาศเฉพาะสิ่งที่เกิดขึ้นตอนเปิดจออยู่ — refresh แล้วไม่ประกาศของเก่าซ้ำ
 import { useEffect, useRef, useState } from 'react';
-import { Search, Vote } from 'lucide-react';
+import { Vote } from 'lucide-react';
+import { InsiderMark } from './InsiderMark';
 import { useI18n } from '@/lib/i18n';
 import type { Phase, Room, RoomPlayer } from '@/types/game';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -90,7 +91,7 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
       {current && (
         <DialogContent showCloseButton={false} className="rounded-3xl border-border bg-card text-center sm:max-w-sm">
           {current.kind === 'accuse' ? (
-            <Search aria-hidden className="mx-auto size-8 text-destructive" />
+            <InsiderMark className="mx-auto size-12 text-destructive" />
           ) : (
             <Vote aria-hidden className="mx-auto size-8 text-primary" />
           )}

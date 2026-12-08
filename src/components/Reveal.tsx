@@ -7,6 +7,10 @@ const OUTCOME_TEXT: Record<Outcome, string> = {
   NOT_GUESSED: 'text-haze',
 };
 
+/** หน้าเฉลย: Insider ขึ้นก่อน (คนอยากรู้ที่สุด ไม่จมใต้ปุ่มบนจอเล็ก) แล้ว Master แล้วชาวบ้าน — sort คงลำดับเดิมในกลุ่มเดียวกัน */
+const REVEAL_ORDER: Record<Role, number> = { INSIDER: 0, MASTER: 1, COMMON: 2 };
+export const byRevealOrder = (role: Role | null | undefined) => (role ? REVEAL_ORDER[role] : 3);
+
 export const roleTone = (role: Role | null | undefined): 'sand' | 'ember' | 'default' =>
   role === 'MASTER' ? 'sand' : role === 'INSIDER' ? 'ember' : 'default';
 

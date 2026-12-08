@@ -10,7 +10,8 @@ import { CountdownTimer } from '../../components/CountdownTimer';
 import { SettingsPanel } from '../../components/SettingsPanel';
 import { SecretWordField } from '../../components/SecretWordField';
 import { GameShell, useRoundSteps } from '../../components/GameShell';
-import { Reveal, roleTone } from '../../components/Reveal';
+import { Reveal, byRevealOrder, roleTone } from '../../components/Reveal';
+import { InsiderMark } from '../../components/InsiderMark';
 import { AbstainButton, ActionBar, Badge, Button, Field, IconButton, TimeUpNote } from '../../components/kit';
 import { MAX_PLAYERS, MIN_PLAYERS, type GameSettings, type Role } from '../../types/game';
 
@@ -97,11 +98,11 @@ export function LocalGame({ onExit }: { onExit: () => void }) {
         <>
           <Reveal outcome={r.outcome} word={r.word} abstained={Object.values(r.votes).filter((target) => target === null).length} />
           <PlayerList
-            items={state.players.map((player) => ({
+            items={[...state.players].sort((a, b) => byRevealOrder(r.roles[a.id]) - byRevealOrder(r.roles[b.id])).map((player) => ({
               id: player.id,
               name: player.name,
               tone: roleTone(r.roles[player.id]),
-              badges: <Badge tone={roleTone(r.roles[player.id])}>{t(`role.${r.roles[player.id]}`)}</Badge>,
+              badges: <Badge tone={roleTone(r.roles[player.id])} icon={r.roles[player.id] === 'INSIDER' ? <InsiderMark className="size-4" /> : undefined}>{t(`role.${r.roles[player.id]}`)}</Badge>,
             }))}
           />
           <ActionBar>

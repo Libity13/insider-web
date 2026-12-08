@@ -1,7 +1,8 @@
 import type { MultiplayerGame } from '../../hooks/useMultiplayerRoom';
 import { useI18n } from '../../lib/i18n';
 import { PlayerList } from '../../components/PlayerList';
-import { Reveal, roleTone } from '../../components/Reveal';
+import { Reveal, byRevealOrder, roleTone } from '../../components/Reveal';
+import { InsiderMark } from '../../components/InsiderMark';
 import { ActionBar, Badge, Button, ConfirmButton } from '../../components/kit';
 
 interface Props {
@@ -32,11 +33,11 @@ export function ResultScreen({ game, onExit }: Props) {
       )}
 
       <PlayerList
-        items={players.map((player) => ({
+        items={[...players].sort((a, b) => byRevealOrder(a.revealed_role) - byRevealOrder(b.revealed_role)).map((player) => ({
           id: player.user_uid,
           name: player.nickname,
           tone: roleTone(player.revealed_role),
-          badges: player.revealed_role ? <Badge tone={roleTone(player.revealed_role)}>{t(`role.${player.revealed_role}`)}</Badge> : null,
+          badges: player.revealed_role ? <Badge tone={roleTone(player.revealed_role)} icon={player.revealed_role === 'INSIDER' ? <InsiderMark className="size-4" /> : undefined}>{t(`role.${player.revealed_role}`)}</Badge> : null,
           action:
             votes.length > 0 ? (
               <span className="w-14 shrink-0 text-right font-mono text-sm text-haze">{t('result.votes', { n: voteCount(player.user_uid) })}</span>

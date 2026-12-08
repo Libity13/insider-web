@@ -191,9 +191,10 @@ const BADGE_TONES = {
   ember: 'border-destructive/50 text-destructive',
 };
 
-export function Badge({ children, tone = 'default' }: { children: ReactNode; tone?: keyof typeof BADGE_TONES }) {
+export function Badge({ children, tone = 'default', icon }: { children: ReactNode; tone?: keyof typeof BADGE_TONES; icon?: ReactNode }) {
   return (
-    <UiBadge variant="outline" className={cn('h-6 px-2.5', BADGE_TONES[tone])}>
+    <UiBadge variant="outline" className={cn('h-6 gap-1 px-2.5', BADGE_TONES[tone])}>
+      {icon}
       {children}
     </UiBadge>
   );
