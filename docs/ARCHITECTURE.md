@@ -41,7 +41,7 @@ Master **ไม่รู้** ว่าใครเป็น Insider
 
 | ค่า | ค่า | ที่อยู่ในโค้ด |
 |---|---|---|
-| ผู้เล่น | 4–10 คน (migration `20261203000000_ten_players.sql`) | `MIN_PLAYERS`, `MAX_PLAYERS` |
+| ผู้เล่น | 4–15 คน (migration `20261208000000_play_style_seats.sql`) — Insider สูงสุด 2 | `MIN_PLAYERS`, `MAX_PLAYERS` |
 | Insider 2 คน | เมื่อผู้เล่น ≥ 7 | `TWO_INSIDERS_MIN_PLAYERS` |
 | เวลาทายคำ | 60–900 วิ (ค่าเริ่มต้น 300) | `settings.guessingTimeSec` |
 | เวลาโหวต (มีคนทายถูก) | = เวลาที่ใช้ทายไป (พลิกนาฬิกาทราย) ขั้นต่ำ 30 วิ | `MIN_VOTING_SEC` |
@@ -121,6 +121,7 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 | `submit_secret_word(room, word)` | Master | WORD_SELECT | สุ่ม Insider + แจกคำ → GUESSING |
 | `start_guess_timer(room)` | Master | GUESSING (manual timer) | เริ่มจับเวลา |
 | `mark_word_guessed(room, uid)` | Master | GUESSING | → VOTING |
+| `set_seat_order(room, uids)` | host | LOBBY/WORD_SELECT/RESULT | เรียงลำดับคนถาม (โหมดนั่งต่อหน้ากัน) |
 | `pass_question(room)` | คนที่ถึงตาถาม / Master (ข้าม) | GUESSING | ตาถามเลื่อนไปคนถัดไป (วนรอบ) |
 | `accuse_insider(room, uid)` | ชาวบ้าน (คนละครั้ง) | GUESSING ที่เริ่มจับเวลา | ชี้ถูก → RESULT ทันที (INSIDER_CAUGHT), ชี้ผิด → ไม่มีโทษ — คืน true/false |
 | `cast_vote(room, uid)` | ทุกคนยกเว้น Master | VOTING | โหวตครบ → RESULT อัตโนมัติ |
@@ -266,6 +267,10 @@ SETUP → WORD_SELECT (ส่งเครื่องให้ Master พิม�
       ชี้ได้เฉพาะชาวบ้าน คนละครั้ง / ชี้ผิดไม่มีโทษ (ทุกคนเห็น) / **ชี้ถูก = ชาวบ้านชนะทันที** ไม่ต้องทายคำต่อ
       บทลงโทษของวง: Insider + Master หมดแก้ว (แสดงที่หน้าเฉลย — ข้อความใน locales `result.penalty`)
       ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master (Insider กดแล้วโดนปฏิเสธบนเครื่องตัวเอง) — หน้าจอไม่ฟ้องบทบาท
+- [x] **รูปแบบการเล่น** (`settings.playStyle`, migration `20261208000000_play_style_seats.sql`):
+      `REMOTE` (ค่าเริ่มต้น) เครื่องใครเครื่องมัน = สุ่มลำดับถาม + ปุ่ม "ถามแล้ว" / `IN_PERSON` นั่งต่อหน้ากัน = Host ลากเรียงลำดับ (`rooms.seat_order`, @dnd-kit) ไม่มีปุ่ม
+- [x] **ป๊อปอัปประกาศ** (`components/Announcer.tsx`): ใครชี้ใคร + ผล, ทายถูก/หมดเวลา → "ยังหา Insider ไม่ได้ โหวตต่อ"
+- [x] **หน้าทายคำ/โหวตอยู่ในจอเดียว**: นาฬิกาแนวนอน (`CountdownTimer compact`) + การ์ดบทบาทเตี้ย + ตาคนถามอยู่บน
 - [x] **บอกตาคนถามคำถาม Master** (โหมดแยกเครื่อง, migration `20261203010000_question_turns.sql`):
       สุ่มลำดับทุกตาตอนเข้า GUESSING (ทุกคนยกเว้น Master, trigger บน `rooms`) → คนที่ถึงตากด "ถามแล้ว" ส่งต่อ, Master กด "ข้ามคนนี้" ได้
 - [ ] (งานรอง — วงเน้นเครื่องใครเครื่องมัน) ปุ่ม "รู้ตัว Insider แล้ว" ใน **โหมดเครื่องเดียว** — ต้องออกแบบใหม่: จอเดียวกัน ถ้า Insider กดแล้วถูกปฏิเสธ = เปิดตัวเอง

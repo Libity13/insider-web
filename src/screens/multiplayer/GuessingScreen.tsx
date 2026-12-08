@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { MultiplayerGame } from '../../hooks/useMultiplayerRoom';
 import { useI18n } from '../../lib/i18n';
+import { inPersonAskOrder } from '../../game/seats';
 import { RoleRevealCard } from '../../components/RoleRevealCard';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
@@ -9,8 +10,10 @@ import { ActionBar, Button, ConfirmButton } from '../../components/kit';
 
 type Mode = { kind: 'main' } | { kind: 'pickGuesser' } | { kind: 'pickSuspect' } | { kind: 'confirm'; uid: string };
 
-// house rule "รู้ตัว Insider แล้ว": ชาวบ้านชี้ตัวได้คนละครั้งระหว่างทายคำ (ตรวจสิทธิ์ที่ server)
-// ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master เหมือนกัน — ถ้าซ่อนจาก Insider หน้าจอจะฟ้องว่าใครเป็น Insider
+// หน้าทายคำ — จัดให้อยู่ในจอเดียวบนมือถือ: นาฬิกาแนวนอน → ตาคนถาม → การ์ดบทบาท → ปุ่มติดล่าง
+// house rule "รู้ตัว Insider แล้ว": ชาวบ้านชี้ตัวได้คนละครั้ง (ตรวจสิทธิ์ที่ server)
+//   ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master เหมือนกัน — ถ้าซ่อนจาก Insider หน้าจอจะฟ้องว่าใครเป็น Insider
+// ตาคนถาม: REMOTE = สุ่มทุกตา + ปุ่ม "ถามแล้ว" / IN_PERSON = ลำดับที่ Host เรียง ไม่มีปุ่ม
 // TODO(UI): เสียงเตือนเมื่อใกล้หมดเวลา
 export function GuessingScreen({ game }: { game: MultiplayerGame }) {
   const { t } = useI18n();
@@ -24,8 +27,10 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
   // ชี้ถูก = จบตาทันที (server) จึงเหลือแต่การชี้ผิดให้แสดงระหว่างทายคำ
   const canAccuse = !isMaster && timerStarted && !me.accused_uid;
   const back = () => setMode({ kind: 'main' });
-  // ตาถาม Master: ลำดับสุ่มทุกตา (server) — คนที่ถึงตากด "ถามแล้ว", Master กด "ข้ามคนนี้" ได้
-  const askOrder = room.ask_order ?? [];
+
+  const inPerson = room.settings.playStyle === 'IN_PERSON';
+  const seatOrder = inPerson ? inPersonAskOrder(room, players) : [];
+  const askOrder = inPerson ? [] : room.ask_order ?? [];
   const askerUid = askOrder.length > 0 ? askOrder[room.ask_index % askOrder.length] : null;
   const nextUid = askOrder.length > 1 ? askOrder[(room.ask_index + 1) % askOrder.length] : null;
   const myTurn = askerUid === me.user_uid;
@@ -95,9 +100,8 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
 
   return (
     <>
-      {secret && <RoleRevealCard role={secret.role} word={secret.secret_word} />}
-
       <CountdownTimer
+        compact
         remainingMs={timerStarted ? remainingMs : null}
         capacityMs={room.settings.guessingTimeSec * 1000}
         label={master ? `Master · ${master.nickname}` : undefined}
@@ -123,18 +127,34 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         </div>
       )}
 
+      {inPerson && seatOrder.length > 0 && (
+        <section aria-label={t('turn.order')} className="animate-rise rounded-2xl border border-border px-4 py-3">
+          <p className="mb-2 text-sm text-muted-foreground">{t('turn.order')}</p>
+          <ol className="flex flex-wrap gap-x-3 gap-y-1.5">
+            {seatOrder.map((uid, i) => (
+              <li key={uid} className={uid === me.user_uid ? 'font-semibold text-primary' : ''}>
+                <span className="mr-1 font-mono text-xs text-muted-foreground">{i + 1}</span>
+                {nameOf(uid)}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {secret && <RoleRevealCard compact role={secret.role} word={secret.secret_word} />}
+
       {accusations.length > 0 && (
         <ul className="space-y-1 text-center text-sm text-muted-foreground" aria-live="polite">
           {accusations.map((p) => (
-              <li key={p.user_uid}>{t('accuse.wrong', { who: p.nickname, target: nameOf(p.accused_uid) })}</li>
-            ))}
+            <li key={p.user_uid}>{t('accuse.wrong', { who: p.nickname, target: nameOf(p.accused_uid) })}</li>
+          ))}
         </ul>
       )}
 
       <ActionBar>
+        {myTurn && <Button onClick={actions.passQuestion}>{t('turn.done')}</Button>}
         {isMaster && !timerStarted && <Button onClick={actions.startGuessTimer}>{t('guess.startTimer')}</Button>}
         {isMaster && timerStarted && <Button onClick={() => setMode({ kind: 'pickGuesser' })}>{t('guess.markGuessed')}</Button>}
-        {myTurn && <Button onClick={actions.passQuestion}>{t('turn.done')}</Button>}
         {canAccuse && (
           <Button variant="secondary" icon={<Search aria-hidden />} onClick={() => setMode({ kind: 'pickSuspect' })}>
             {t('accuse.button')}

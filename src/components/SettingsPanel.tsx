@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { getCategories } from '@/lib/words';
-import { TWO_INSIDERS_MIN_PLAYERS, type GameSettings } from '@/types/game';
+import { TWO_INSIDERS_MIN_PLAYERS, type GameSettings, type PlayStyle } from '@/types/game';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -11,6 +11,7 @@ interface Props {
   playerCount: number;
   editable: boolean;                               // host เท่านั้น (โหมดแยกเครื่อง)
   onChange: (patch: Partial<GameSettings>) => unknown;
+  showPlayStyle?: boolean;                         // โหมดแยกเครื่องเท่านั้น
 }
 
 function Group({ label, children, note }: { label: string; children: ReactNode; note?: string }) {
@@ -36,7 +37,7 @@ function SwitchRow({ label, checked, disabled, onChange }: { label: string; chec
 
 const CHIPS = 'flex-wrap gap-2';
 
-export function SettingsPanel({ settings, playerCount, editable, onChange }: Props) {
+export function SettingsPanel({ settings, playerCount, editable, onChange, showPlayStyle = false }: Props) {
   const { t } = useI18n();
   const categories = getCategories(settings.language);
   const twoAllowed = playerCount >= TWO_INSIDERS_MIN_PLAYERS;
@@ -45,6 +46,26 @@ export function SettingsPanel({ settings, playerCount, editable, onChange }: Pro
   return (
     <div className="space-y-6">
       {locked && <p className="text-sm text-muted-foreground">{t('settings.hostOnly')}</p>}
+
+      {showPlayStyle && (
+        <Group label={t('settings.playStyle')} note={t(`settings.playStyle.hint.${settings.playStyle ?? 'REMOTE'}`)}>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="pill"
+            spacing={2}
+            className={CHIPS}
+            disabled={locked}
+            aria-label={t('settings.playStyle')}
+            value={settings.playStyle ?? 'REMOTE'}
+            onValueChange={(v) => v && onChange({ playStyle: v as PlayStyle })}
+          >
+            {(['IN_PERSON', 'REMOTE'] as const).map((style) => (
+              <ToggleGroupItem key={style} value={style}>{t(`settings.playStyle.${style}`)}</ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </Group>
+      )}
 
       <Group label={t('settings.guessingTime')}>
         <ToggleGroup

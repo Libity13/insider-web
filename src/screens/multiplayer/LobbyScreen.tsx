@@ -4,6 +4,8 @@ import type { MultiplayerGame } from '../../hooks/useMultiplayerRoom';
 import { useI18n } from '../../lib/i18n';
 import { PlayerList } from '../../components/PlayerList';
 import { SettingsPanel } from '../../components/SettingsPanel';
+import { SeatOrderEditor } from '../../components/SeatOrderEditor';
+import { effectiveSeatOrder } from '../../game/seats';
 import { ActionBar, Badge, Button, ConfirmButton } from '../../components/kit';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../../types/game';
 import { inviteLink } from './MultiplayerGame';
@@ -92,6 +94,15 @@ export function LobbyScreen({ game, onExit }: Props) {
         />
       </section>
 
+      {room.settings.playStyle === 'IN_PERSON' && players.length > 1 && (
+        <SeatOrderEditor
+          order={effectiveSeatOrder(room, players)}
+          nameOf={(uid) => players.find((p) => p.user_uid === uid)?.nickname ?? '…'}
+          editable={isHost}
+          onChange={actions.setSeatOrder}
+        />
+      )}
+
       <details className="group rounded-2xl border border-line">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-medium">
           <span className="flex items-center gap-2">
@@ -101,7 +112,7 @@ export function LobbyScreen({ game, onExit }: Props) {
           <ChevronDown aria-hidden className="size-5 text-haze transition-transform group-open:rotate-180" />
         </summary>
         <div className="px-4 pt-2 pb-5">
-          <SettingsPanel settings={room.settings} playerCount={players.length} editable={isHost} onChange={actions.updateSettings} />
+          <SettingsPanel settings={room.settings} playerCount={players.length} editable={isHost} onChange={actions.updateSettings} showPlayStyle />
         </div>
       </details>
 

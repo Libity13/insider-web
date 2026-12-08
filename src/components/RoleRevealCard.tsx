@@ -6,6 +6,8 @@ import type { Role } from '../types/game';
 interface Props {
   role: Role;
   word: string | null;
+  /** เตี้ยลง — ใช้ระหว่างทายคำ/โหวต ให้ปุ่มกับตาคนถามอยู่ในจอเดียว */
+  compact?: boolean;
 }
 
 export const ROLE_TEXT: Record<Role, string> = {
@@ -15,7 +17,7 @@ export const ROLE_TEXT: Record<Role, string> = {
 };
 
 /** แตะค้างไว้เพื่อดูบทบาท ปล่อยแล้วซ่อนทันที (กันคนข้าง ๆ เหลือบเห็น) — คีย์บอร์ด: กด Space ค้าง */
-export function RoleRevealCard({ role, word }: Props) {
+export function RoleRevealCard({ role, word, compact = false }: Props) {
   const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
@@ -31,7 +33,7 @@ export function RoleRevealCard({ role, word }: Props) {
   return (
     <button
       type="button"
-      className={`relative w-full cursor-pointer touch-none select-none overflow-hidden rounded-3xl border p-6 text-center transition-colors duration-200 ${
+      className={`relative w-full cursor-pointer touch-none select-none overflow-hidden rounded-3xl border text-center ${compact ? 'p-4' : 'p-6'} transition-colors duration-200 ${
         visible ? 'border-line bg-dusk' : 'border-dashed border-edge'
       }`}
       onPointerDown={show}
@@ -44,7 +46,7 @@ export function RoleRevealCard({ role, word }: Props) {
       onContextMenu={(e) => e.preventDefault()}
       aria-live="polite"
     >
-      <div className="grid min-h-36 place-items-center">
+      <div className={`grid place-items-center ${compact ? 'min-h-20' : 'min-h-36'}`}>
         {visible ? (
           <div className="space-y-3">
             <p className={`font-display text-3xl leading-tight ${ROLE_TEXT[role]}`}>{t(`role.${role}`)}</p>

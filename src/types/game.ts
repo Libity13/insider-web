@@ -6,6 +6,9 @@ export type Role = 'MASTER' | 'INSIDER' | 'COMMON';
 export type Outcome = 'NOT_GUESSED' | 'INSIDER_CAUGHT' | 'INSIDER_WINS';
 
 /** เฟสของห้อง (โหมดแยกเครื่อง) */
+/** REMOTE = เครื่องใครเครื่องมัน (สุ่มลำดับ + ปุ่มถามแล้ว), IN_PERSON = นั่งต่อหน้ากัน (Host เรียงลำดับเอง) */
+export type PlayStyle = 'REMOTE' | 'IN_PERSON';
+
 export type Phase = 'LOBBY' | 'WORD_SELECT' | 'GUESSING' | 'VOTING' | 'RESULT' | 'CLOSED';
 
 export interface GameSettings {
@@ -14,12 +17,13 @@ export interface GameSettings {
   insiderCount: 1 | 2;          // 2 คนได้เมื่อผู้เล่น >= TWO_INSIDERS_MIN_PLAYERS
   hideInsiderCount: boolean;    // สุ่ม 1 หรือ 2 คน (เมื่อผู้เล่นพอ)
   manualStartTimer: boolean;    // Master กดเริ่มจับเวลาเอง
+  playStyle: PlayStyle;         // โหมดแยกเครื่องเท่านั้น
   selectedCategories: string[]; // id หมวดใน data/words/*.json
   language: Language;
 }
 
 export const MIN_PLAYERS = 4;
-export const MAX_PLAYERS = 10; // ต้องตรงกับ join_room (SQL)
+export const MAX_PLAYERS = 15; // ต้องตรงกับ join_room (SQL)
 export const TWO_INSIDERS_MIN_PLAYERS = 7;
 export const MIN_VOTING_SEC = 30;
 
@@ -29,6 +33,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   insiderCount: 1,
   hideInsiderCount: false,
   manualStartTimer: false,
+  playStyle: 'REMOTE',
   selectedCategories: ['objects', 'food', 'places', 'animals'],
   language: 'th',
 };
@@ -51,6 +56,7 @@ export interface Room {
   revealed_word: string | null;
   ask_order: string[];   // ลำดับคนถาม Master ของตานี้ (สุ่มตอนเข้า GUESSING)
   ask_index: number;     // ตำแหน่งคนที่ถึงตาถาม
+  seat_order: string[];  // ลำดับถามที่ Host เรียง (โหมดต่อหน้า) — อาจไม่ครบ ใช้ผ่าน effectiveSeatOrder()
   created_at: string;
   updated_at: string;
 }

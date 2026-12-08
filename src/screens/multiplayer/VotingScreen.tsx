@@ -22,7 +22,7 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
 
   return (
     <>
-      <CountdownTimer remainingMs={remainingMs} capacityMs={room.settings.guessingTimeSec * 1000} flipped />
+      <CountdownTimer compact remainingMs={remainingMs} capacityMs={room.settings.guessingTimeSec * 1000} flipped />
       {!room.guesser_uid && <TimeUpNote />}
 
       <div className="flex items-baseline justify-between gap-3">
@@ -59,7 +59,7 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
         </>
       )}
 
-      {secret && <div className="pb-safe"><RoleRevealCard role={secret.role} word={secret.secret_word} /></div>}
+      {secret && <div className="pb-safe"><RoleRevealCard compact role={secret.role} word={secret.secret_word} /></div>}
     </>
   );
 }

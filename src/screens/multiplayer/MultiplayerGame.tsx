@@ -4,6 +4,7 @@ import { useAnonymousAuth } from '../../hooks/useAnonymousAuth';
 import { useMultiplayerRoom } from '../../hooks/useMultiplayerRoom';
 import { useI18n } from '../../lib/i18n';
 import { ErrorBanner } from '../../components/ErrorBanner';
+import { Announcer } from '../../components/Announcer';
 import { GameShell, useRoundSteps } from '../../components/GameShell';
 import { Hourglass } from '../../components/Hourglass';
 import { Button } from '../../components/kit';
@@ -111,6 +112,7 @@ export function MultiplayerGame({ roomId, onExit }: Props) {
       current={phase}
     >
       <ErrorBanner error={game.error ?? auth.error} onClose={game.actions.clearError} />
+      <Announcer room={game.room} players={game.players} />
 
       {phase === 'LOBBY' && <LobbyScreen game={game} onExit={onExit} />}
       {phase === 'WORD_SELECT' && <WordSelectScreen game={game} />}

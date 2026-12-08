@@ -55,6 +55,10 @@ export const rpc = {
   castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
 
+  /** Host: เรียงลำดับคนถาม (โหมดนั่งต่อหน้ากัน) */
+  setSeatOrder: (roomId: string, order: string[]) =>
+    call<void>('set_seat_order', { p_room_id: roomId, p_order: order }),
+
   /** คนที่ถึงตากด "ถามแล้ว" / Master กด "ข้ามคนนี้" → ตาถามเลื่อนไปคนถัดไป */
   passQuestion: (roomId: string) => call<void>('pass_question', { p_room_id: roomId }),
 
