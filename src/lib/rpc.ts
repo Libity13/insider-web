@@ -50,7 +50,7 @@ export const rpc = {
   markWordGuessed: (roomId: string, guesserUid: string) =>
     call<void>('mark_word_guessed', { p_room_id: roomId, p_guesser_uid: guesserUid }),
 
-  /** ทุกคน: โหวต (ครั้งเดียวต่อตา เปลี่ยนไม่ได้) */
+  /** ทุกคน: โหวต (เปลี่ยนใจได้จนหมดเวลา) */
   /** targetUid = null → ไม่ประสงค์ลงคะแนน (นับว่าโหวตแล้ว แต่ไม่ให้คะแนนใคร) */
   castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
@@ -65,7 +65,7 @@ export const rpc = {
   /** คนที่ถึงตากด "ถามแล้ว" / Master กด "ข้ามคนนี้" → ตาถามเลื่อนไปคนถัดไป */
   passQuestion: (roomId: string) => call<void>('pass_question', { p_room_id: roomId }),
 
-  /** ชาวบ้าน: ชี้ตัว Insider ระหว่างทายคำ (คนละครั้ง) → true ถ้าชี้ถูก */
+  /** ชาวบ้าน: ชี้ตัว Insider ระหว่างทายคำ (ครั้งเดียวต่อตาทั้งวง) → true ถ้าชี้ถูก */
   accuseInsider: (roomId: string, targetUid: string) =>
     call<boolean>('accuse_insider', { p_room_id: roomId, p_target_uid: targetUid }),
 

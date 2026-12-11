@@ -12,7 +12,7 @@ type Mode = { kind: 'main' } | { kind: 'pickGuesser' } | { kind: 'pickSuspect' }
 
 // หน้าทายคำ — จัดให้อยู่ในจอเดียวบนมือถือ: นาฬิกาแนวนอน → ตาคนถาม → การ์ดบทบาท → ปุ่มติดล่าง (ไม่เกิน 2 แถว)
 //   การ์ดบทบาทสูงเท่าเดิมตอนเปิด + แถบปุ่มเตี้ย → คำปริศนาไม่จมใต้ปุ่มบนจอเล็ก
-// house rule "รู้ตัว Insider แล้ว": ชาวบ้านชี้ตัวได้คนละครั้ง (ตรวจสิทธิ์ที่ server)
+// house rule "รู้ตัว Insider แล้ว": ชี้ได้ครั้งเดียวต่อตาทั้งวง — มีคนชี้แล้วปุ่มหายทุกเครื่อง (ตรวจสิทธิ์ที่ server)
 //   ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master เหมือนกัน — ถ้าซ่อนจาก Insider หน้าจอจะฟ้องว่าใครเป็น Insider
 // ตาคนถาม: REMOTE = สุ่มทุกตา + ปุ่ม "ถามแล้ว" / IN_PERSON = ลำดับที่ Host เรียง ไม่มีปุ่ม
 // TODO(UI): เสียงเตือนเมื่อใกล้หมดเวลา
@@ -26,7 +26,7 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
   const nameOf = (uid: string | null) => players.find((p) => p.user_uid === uid)?.nickname ?? '…';
   const accusations = players.filter((p) => p.accused_uid);
   // ชี้ถูก = จบตาทันที (server) จึงเหลือแต่การชี้ผิดให้แสดงระหว่างทายคำ
-  const canAccuse = !isMaster && timerStarted && !me.accused_uid;
+  const canAccuse = !isMaster && timerStarted && accusations.length === 0;
   const back = () => setMode({ kind: 'main' });
 
   const inPerson = room.settings.playStyle === 'IN_PERSON';
