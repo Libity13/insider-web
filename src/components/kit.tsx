@@ -1,7 +1,7 @@
 // ชิ้นส่วน UI ของเกม — ประกอบจาก shadcn/ui (components/ui/*) แล้วตั้งค่าให้เหมาะกับมือถือ
 // สีมาจากตัวแปร shadcn ซึ่งชี้ไปที่ token นาฬิกาทรายใน index.css
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, TimerReset } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { Button as UiButton } from '@/components/ui/button';
@@ -92,6 +92,7 @@ export function ConfirmButton({
   children,
   variant = 'danger',
   icon,
+  className,
 }: {
   title: string;
   confirmLabel: string;
@@ -99,6 +100,7 @@ export function ConfirmButton({
   children: ReactNode;
   variant?: Variant;
   icon?: ReactNode;
+  className?: string;
 }) {
   const { t } = useI18n();
 
@@ -106,7 +108,7 @@ export function ConfirmButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant={variant} icon={icon}>{children}</Button>
+        <Button variant={variant} icon={icon} className={className}>{children}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="rounded-3xl border-border bg-card">
         <AlertDialogHeader>
@@ -158,9 +160,26 @@ export function Field({
 /** ปุ่มหลักของหน้าจอ ติดล่างจอในระยะนิ้วโป้ง */
 export function ActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-5 mt-auto space-y-2 bg-gradient-to-t from-background from-70% to-transparent px-5 pt-8 pb-safe">
+    <div className="sticky bottom-0 -mx-5 mt-auto space-y-2 bg-gradient-to-t from-background from-70% to-transparent px-5 pt-6 pb-safe">
       {children}
     </div>
+  );
+}
+
+/** ทดเวลา (house rule): กินครึ่งเป๊ก ต่อเวลาทายคำ 30 วิ — ถามยืนยันก่อน กันนิ้วลั่น */
+export function ExtendTimeButton({ onExtend, className }: { onExtend: () => unknown; className?: string }) {
+  const { t } = useI18n();
+  return (
+    <ConfirmButton
+      variant="secondary"
+      className={className}
+      icon={<TimerReset aria-hidden className="size-5" />}
+      title={t('extend.title')}
+      confirmLabel={t('extend.confirm')}
+      onConfirm={onExtend}
+    >
+      {t('extend.button')}
+    </ConfirmButton>
   );
 }
 

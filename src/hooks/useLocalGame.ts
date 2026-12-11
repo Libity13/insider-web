@@ -8,6 +8,7 @@ import { useCallback, useMemo, useReducer } from 'react';
 import { assignRoles, nextMaster, tallyVotes, votingDurationMs } from '../game/rules';
 import {
   DEFAULT_SETTINGS,
+  EXTEND_SEC,
   MAX_PLAYERS,
   MIN_PLAYERS,
   type GameSettings,
@@ -54,6 +55,7 @@ type Action =
   | { type: 'SUBMIT_WORD'; word: string; now: number }
   | { type: 'NEXT_REVEAL'; now: number }
   | { type: 'START_TIMER'; now: number }
+  | { type: 'EXTEND_TIME'; now: number }
   | { type: 'MARK_GUESSED'; guesserId: string; now: number }
   | { type: 'CAST_VOTE'; voterId: string; targetId: string | null }
   | { type: 'FINISH' }
@@ -155,6 +157,13 @@ function reducer(state: LocalState, action: Action): LocalState {
       if (state.phase !== 'GUESSING' || !state.round || state.round.guessStartedAt != null) return state;
       return { ...state, round: startTimer(state.round, state.settings, action.now) };
 
+    // ทดเวลา (house rule): กินครึ่งเป๊ก ต่อเวลาทายคำ — ตรงกับ extend_time ใน SQL
+    case 'EXTEND_TIME': {
+      const r = state.round;
+      if (state.phase !== 'GUESSING' || !r || r.endsAt == null || action.now >= r.endsAt) return state;
+      return { ...state, round: { ...r, endsAt: r.endsAt + EXTEND_SEC * 1000 } };
+    }
+
     case 'MARK_GUESSED': {
       const r = state.round;
       if (state.phase !== 'GUESSING' || !r || r.guessStartedAt == null || r.endsAt == null) return state;
@@ -206,6 +215,7 @@ export function useLocalGame() {
       submitWord: (word: string) => dispatch({ type: 'SUBMIT_WORD', word, now: Date.now() }),
       nextReveal: () => dispatch({ type: 'NEXT_REVEAL', now: Date.now() }),
       startTimer: () => dispatch({ type: 'START_TIMER', now: Date.now() }),
+      extendTime: () => dispatch({ type: 'EXTEND_TIME', now: Date.now() }),
       markGuessed: (guesserId: string) => dispatch({ type: 'MARK_GUESSED', guesserId, now: Date.now() }),
       castVote: (voterId: string, targetId: string | null) => dispatch({ type: 'CAST_VOTE', voterId, targetId }),
       finish: () => dispatch({ type: 'FINISH' }),

@@ -12,7 +12,7 @@ import { SecretWordField } from '../../components/SecretWordField';
 import { GameShell, useRoundSteps } from '../../components/GameShell';
 import { Reveal, byRevealOrder, roleTone } from '../../components/Reveal';
 import { InsiderMark } from '../../components/InsiderMark';
-import { AbstainButton, ActionBar, Badge, Button, Field, IconButton } from '../../components/kit';
+import { AbstainButton, ActionBar, Badge, Button, ExtendTimeButton, Field, IconButton } from '../../components/kit';
 import { MAX_PLAYERS, MIN_PLAYERS, type GameSettings, type Role } from '../../types/game';
 
 export function LocalGame({ onExit }: { onExit: () => void }) {
@@ -75,9 +75,10 @@ export function LocalGame({ onExit }: { onExit: () => void }) {
           masterName={playerName(r.masterId)}
           started={r.guessStartedAt != null}
           remainingMs={remainingMs}
-          capacityMs={capacityMs}
+          capacityMs={Math.max(capacityMs, r.endsAt != null && r.guessStartedAt != null ? r.endsAt - r.guessStartedAt : 0)}
           players={state.players.filter((player) => player.id !== r.masterId)}
           onStart={actions.startTimer}
+          onExtend={actions.extendTime}
           onGuessed={actions.markGuessed}
         />
       )}
@@ -287,6 +288,7 @@ function GuessStep({
   capacityMs,
   players,
   onStart,
+  onExtend,
   onGuessed,
 }: {
   masterName: string;
@@ -295,6 +297,7 @@ function GuessStep({
   capacityMs: number;
   players: { id: string; name: string }[];
   onStart: () => void;
+  onExtend: () => void;
   onGuessed: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -319,7 +322,10 @@ function GuessStep({
       </div>
       <ActionBar>
         {started ? (
-          <Button onClick={() => setPicking(true)}>{t('guess.markGuessed')}</Button>
+          <>
+            <Button onClick={() => setPicking(true)}>{t('guess.markGuessed')}</Button>
+            <ExtendTimeButton onExtend={onExtend} />
+          </>
         ) : (
           <Button onClick={onStart}>{t('guess.startTimer')}</Button>
         )}

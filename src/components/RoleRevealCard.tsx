@@ -31,10 +31,32 @@ export function RoleRevealCard({ role, word, compact = false }: Props) {
     }
   };
 
+  const compactFace = visible ? (
+    <div className="space-y-1.5">
+      <p className={`flex items-center justify-center gap-2 font-display text-xl leading-tight whitespace-nowrap ${ROLE_TEXT[role]}`}>
+        {role === 'INSIDER' && <InsiderMark className="size-7 shrink-0" />}
+        {t(`role.${role}`)}
+      </p>
+      {word ? (
+        <p className="text-2xl leading-snug font-semibold break-words text-sand">
+          <span className="sr-only">{t('result.word')} </span>
+          {word}
+        </p>
+      ) : (
+        <p className="text-sm leading-snug text-haze">{t(`role.hint.${role}`)}</p>
+      )}
+    </div>
+  ) : (
+    <div className="flex items-center gap-3 text-left text-haze">
+      <Eye aria-hidden className="size-6 shrink-0" />
+      <p className="text-sm">{t('reveal.holdToSee')}</p>
+    </div>
+  );
+
   return (
     <button
       type="button"
-      className={`relative w-full cursor-pointer touch-none select-none overflow-hidden rounded-3xl border text-center ${compact ? 'p-4' : 'p-6'} transition-colors duration-200 ${
+      className={`relative w-full cursor-pointer touch-none select-none overflow-hidden rounded-3xl border text-center ${compact ? 'px-4 py-3' : 'p-6'} transition-colors duration-200 ${
         visible ? 'border-line bg-dusk' : 'border-dashed border-edge'
       }`}
       onPointerDown={show}
@@ -47,10 +69,10 @@ export function RoleRevealCard({ role, word, compact = false }: Props) {
       onContextMenu={(e) => e.preventDefault()}
       aria-live="polite"
     >
-      <div className={`grid place-items-center ${compact ? 'min-h-20' : 'min-h-36'}`}>
-        {visible ? (
+      <div className={`grid place-items-center ${compact ? 'min-h-18' : 'min-h-36'}`}>
+        {compact ? compactFace : visible ? (
           <div className="space-y-3">
-            {role === 'INSIDER' && <InsiderMark className={`mx-auto text-ember ${compact ? 'size-10' : 'size-16'}`} />}
+            {role === 'INSIDER' && <InsiderMark className="mx-auto size-16 text-ember" />}
             <p className={`font-display text-3xl leading-tight ${ROLE_TEXT[role]}`}>{t(`role.${role}`)}</p>
             {word && (
               <div>

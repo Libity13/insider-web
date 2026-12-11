@@ -44,6 +44,7 @@ Master **ไม่รู้** ว่าใครเป็น Insider
 | ผู้เล่น | 4–15 คน (migration `20261208000000_play_style_seats.sql`) — Insider สูงสุด 2 | `MIN_PLAYERS`, `MAX_PLAYERS` |
 | Insider 2 คน | เมื่อผู้เล่น ≥ 7 | `TWO_INSIDERS_MIN_PLAYERS` |
 | เวลาทายคำ | 60–900 วิ (ค่าเริ่มต้น 300) | `settings.guessingTimeSec` |
+| ทดเวลา | +30 วิ ต่อครั้ง ไม่จำกัดครั้ง | `EXTEND_SEC`, `extend_time` (SQL) |
 | เวลาโหวต (มีคนทายถูก) | = เวลาที่ใช้ทายไป (พลิกนาฬิกาทราย) ขั้นต่ำ 30 วิ | `MIN_VOTING_SEC` |
 | ชื่อเล่น | 1–20 ตัวอักษร ห้ามซ้ำในห้อง | |
 | คำปริศนา | 1–50 ตัวอักษร | |
@@ -52,7 +53,7 @@ Master **ไม่รู้** ว่าใครเป็น Insider
 
 - หมดเวลาโดยทายคำไม่ถูก → `NOT_GUESSED` = **ชาวบ้านชนะ เฉลยทันที ไม่ต้องโหวต** (house rule 10 ธ.ค. 2026, migration `20261211000000_timeout_reveal.sql`)
 - **ใครกิน** (ข้อความ `penalty.<OUTCOME>` ใน locales แสดงที่หน้าเฉลย): `NOT_GUESSED` Insider + Master หมดแก้ว / `INSIDER_CAUGHT` Insider คนเดียว / `INSIDER_WINS` ชาวบ้าน
-- โหวต: **Master ห้ามโหวต** (house rule, migration `20261203020000_master_no_vote.sql`) — คนอื่นโหวตได้ ห้ามโหวตตัวเองและ Master เปลี่ยนใจได้จนหมดเวลา
+- โหวต: **Master ห้ามโหวต** (house rule, migration `20261203020000_master_no_vote.sql`) — คนอื่นโหวตได้ ห้ามโหวตตัวเองและ Master **โหวตได้ครั้งเดียวต่อตา** เลือกแล้วกดยืนยัน เปลี่ยนไม่ได้ (migration `20261211010000_one_vote_extend_time.sql`)
   โหวตครบ = ทุกคนยกเว้น Master → เฉลยทันที
 - **ไม่ประสงค์ลงคะแนน** (house rule, migration `20261202010000_abstain_vote.sql`): `votes.target_uid = null` นับว่าโหวตแล้ว แต่ไม่นับคะแนนให้ใคร — งดทั้งหมด = ไม่มีโหวต
 - คนที่ได้โหวตสูงสุด **ไม่เสมอ** และเป็น Insider → `INSIDER_CAUGHT` (Master + ชาวบ้านชนะ)
@@ -123,7 +124,8 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 | `set_seat_order(room, uids)` | host | LOBBY/WORD_SELECT/RESULT | เรียงลำดับคนถาม (โหมดนั่งต่อหน้ากัน) |
 | `pass_question(room)` | คนที่ถึงตาถาม / Master (ข้าม) | GUESSING | ตาถามเลื่อนไปคนถัดไป (วนรอบ) |
 | `accuse_insider(room, uid)` | ชาวบ้าน (คนละครั้ง) | GUESSING ที่เริ่มจับเวลา | ชี้ถูก → RESULT ทันที (INSIDER_CAUGHT), ชี้ผิด → ไม่มีโทษ — คืน true/false |
-| `cast_vote(room, uid)` | ทุกคนยกเว้น Master | VOTING | โหวตครบ → RESULT อัตโนมัติ |
+| `extend_time(room)` | ทุกคน | GUESSING ที่นาฬิกาเดินอยู่ | ต่อเวลา 30 วิ, บันทึก `extend_count` / `extended_by` ให้ทุกเครื่องแจ้งว่าใครกิน |
+| `cast_vote(room, uid)` | ทุกคนยกเว้น Master (ครั้งเดียวต่อตา) | VOTING | โหวตครบ → RESULT อัตโนมัติ, ซ้ำ = `ALREADY_VOTED` |
 | `finish_round(room)` | ทุกคน | GUESSING/VOTING ที่หมดเวลา | → RESULT (GUESSING = `NOT_GUESSED`, VOTING = นับผลโหวต) — idempotent, ก่อนเวลา = `TOO_EARLY` |
 | `cancel_round(room)` | host | WORD_SELECT/GUESSING/VOTING | → LOBBY ไม่เปิดเฉลย |
 | `get_server_time()` | ทุกคน | — | ใช้คำนวณ clock offset |
@@ -274,6 +276,7 @@ SETUP → WORD_SELECT (ส่งเครื่องให้ Master พิม�
 | ทายคำถูก + หา Insider ได้ | ชาวบ้านชนะ | Insider คนเดียว |
 | ชี้ตัวถูกก่อนทายคำได้ | ชาวบ้านชนะ จบตาทันที | Insider คนเดียว |
 | กดปุ่ม "รู้ตัว Insider แล้ว" แต่ชี้ผิด | ทายคำต่อ (ป๊อปอัปทุกเครื่องบอกชื่อคนที่ต้องกิน) | คนชี้ 1 แก้ว ตอนนั้นเลย |
+| กดทดเวลา (ตกลง 11 ธ.ค.) | ต่อเวลาทายคำ 30 วิ ใครกดก็ได้ ไม่จำกัดครั้ง | คนกด ครึ่งเป๊ก |
 
 ข้อที่ถามวงแล้ว:
 - [x] "โฮส" ในข้อ 1 = **Master** ของตานั้น (ยืนยันแล้ว 10 ธ.ค.)

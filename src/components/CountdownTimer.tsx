@@ -22,7 +22,7 @@ export function CountdownTimer({ remainingMs, capacityMs, label, flipped = false
   return (
     <div className={compact ? 'flex items-center justify-center gap-5' : 'flex flex-col items-center gap-4 py-2'}>
       <div className={flipped ? 'animate-flip' : undefined}>
-        <Hourglass fraction={fraction} running={running} urgent={urgent} className={compact ? 'h-24 w-auto' : 'h-44 w-auto'} />
+        <Hourglass fraction={fraction} running={running} urgent={urgent} className={compact ? 'h-20 w-auto' : 'h-44 w-auto'} />
       </div>
       <div className={compact ? 'text-left' : 'text-center'} role="timer" aria-label={label}>
         {label && <p className="text-sm text-haze">{label}</p>}

@@ -23,6 +23,7 @@ export const ERROR_CODES = [
   'ALREADY_ACCUSED',
   'NOT_YOUR_TURN',
   'MASTER_CANNOT_VOTE',
+  'ALREADY_VOTED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';

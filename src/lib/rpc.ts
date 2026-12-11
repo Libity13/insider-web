@@ -50,10 +50,13 @@ export const rpc = {
   markWordGuessed: (roomId: string, guesserUid: string) =>
     call<void>('mark_word_guessed', { p_room_id: roomId, p_guesser_uid: guesserUid }),
 
-  /** ทุกคน: โหวต (เปลี่ยนใจได้จนหมดเวลา) */
+  /** ทุกคน: โหวต (ครั้งเดียวต่อตา เปลี่ยนไม่ได้) */
   /** targetUid = null → ไม่ประสงค์ลงคะแนน (นับว่าโหวตแล้ว แต่ไม่ให้คะแนนใคร) */
   castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
+
+  /** ทุกคน: ทดเวลาทายคำ +30 วิ (กินครึ่งเป๊ก) */
+  extendTime: (roomId: string) => call<void>('extend_time', { p_room_id: roomId }),
 
   /** Host: เรียงลำดับคนถาม (โหมดนั่งต่อหน้ากัน) */
   setSeatOrder: (roomId: string, order: string[]) =>

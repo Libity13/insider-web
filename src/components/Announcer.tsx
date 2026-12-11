@@ -1,9 +1,10 @@
 // ป๊อปอัปประกาศเหตุการณ์ให้ทุกเครื่องเห็นพร้อมกัน (โหมดแยกเครื่อง)
 //   * มีคนกด "รู้ตัว Insider แล้ว" → ใครชี้ใคร + ผล — ชี้ผิด คนชี้กิน 1 แก้วแล้วเล่นต่อ (house rule)
 //   * ทายคำถูกแล้วเข้าโหวต → "ยังหา Insider ไม่ได้ — โหวตต่อ"
+//   * มีคนทดเวลา → แถบบนจอ 5 วิ (ไม่ใช้กล่องกลางจอ: ตอนใกล้หมดเวลา Master ต้องกดทายถูกได้ทันที)
 // ประกาศเฉพาะสิ่งที่เกิดขึ้นตอนเปิดจออยู่ — refresh แล้วไม่ประกาศของเก่าซ้ำ
 import { useEffect, useRef, useState } from 'react';
-import { Vote } from 'lucide-react';
+import { TimerReset, Vote } from 'lucide-react';
 import { InsiderMark } from './InsiderMark';
 import { useI18n } from '@/lib/i18n';
 import type { Phase, Room, RoomPlayer } from '@/types/game';
@@ -19,6 +20,7 @@ interface Notice {
 }
 
 const AUTO_CLOSE_MS = 6000;
+const TOAST_MS = 5000;
 
 export function Announcer({ room, players }: { room: Room | null; players: RoomPlayer[] }) {
   const { t } = useI18n();
@@ -76,6 +78,24 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
     ]);
   }, [room?.phase, room?.round_no]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ทดเวลา
+  const [extension, setExtension] = useState<{ id: string; name: string } | null>(null);
+  const seenExtend = useRef<{ round: number; count: number } | null>(null);
+  const extendCount = room?.extend_count ?? 0;
+  useEffect(() => {
+    if (!room) return;
+    const before = seenExtend.current;
+    seenExtend.current = { round: room.round_no, count: extendCount };
+    if (!before || before.round !== room.round_no || extendCount <= before.count) return;
+    setExtension({ id: `${room.round_no}-${extendCount}`, name: nameOf(room.extended_by ?? null) });
+  }, [room?.round_no, extendCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  // แยกตัวจับเวลาออกมา — ขึ้นตาใหม่ระหว่างที่แถบยังแสดงอยู่ แถบต้องไม่ค้าง
+  useEffect(() => {
+    if (!extension) return;
+    const id = window.setTimeout(() => setExtension(null), TOAST_MS);
+    return () => window.clearTimeout(id);
+  }, [extension]);
+
   const current = queue[0] ?? null;
   const dismiss = () => setQueue((q) => q.slice(1));
 
@@ -88,6 +108,15 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
   const toneClass = current?.tone === 'good' ? 'text-primary' : current?.tone === 'bad' ? 'text-destructive' : 'text-foreground';
 
   return (
+    <>
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto max-w-md px-5 pt-safe">
+      {extension && (
+        <p key={extension.id} className="flex animate-rise items-center justify-center gap-2 rounded-2xl border border-primary bg-card px-4 py-3 text-center font-semibold text-primary shadow-lg">
+          <TimerReset aria-hidden className="size-5 shrink-0" />
+          {t('extend.notice', { name: extension.name })}
+        </p>
+      )}
+    </div>
     <Dialog open={!!current} onOpenChange={(open) => !open && dismiss()}>
       {current && (
         <DialogContent showCloseButton={false} className="rounded-3xl border-border bg-card text-center sm:max-w-sm">
@@ -102,5 +131,6 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
         </DialogContent>
       )}
     </Dialog>
+    </>
   );
 }

@@ -208,6 +208,7 @@ export function useMultiplayerRoom(roomId: string | null, userId: string | null)
       submitSecretWord: (word: string) => run(() => rpc.submitSecretWord(id, word)),
       startGuessTimer: () => run(() => rpc.startGuessTimer(id)),
       markWordGuessed: (guesserUid: string) => run(() => rpc.markWordGuessed(id, guesserUid)),
+      extendTime: () => run(() => rpc.extendTime(id)),
       passQuestion: () => run(() => rpc.passQuestion(id)),
       setSeatOrder: (order: string[]) => run(() => rpc.setSeatOrder(id, order)),
       accuseInsider: (targetUid: string) => run(() => rpc.accuseInsider(id, targetUid)),

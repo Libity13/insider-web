@@ -6,11 +6,12 @@ import { RoleRevealCard } from '../../components/RoleRevealCard';
 import { InsiderMark } from '../../components/InsiderMark';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
-import { ActionBar, Button, ConfirmButton } from '../../components/kit';
+import { ActionBar, Button, ConfirmButton, ExtendTimeButton } from '../../components/kit';
 
 type Mode = { kind: 'main' } | { kind: 'pickGuesser' } | { kind: 'pickSuspect' } | { kind: 'confirm'; uid: string };
 
-// หน้าทายคำ — จัดให้อยู่ในจอเดียวบนมือถือ: นาฬิกาแนวนอน → ตาคนถาม → การ์ดบทบาท → ปุ่มติดล่าง
+// หน้าทายคำ — จัดให้อยู่ในจอเดียวบนมือถือ: นาฬิกาแนวนอน → ตาคนถาม → การ์ดบทบาท → ปุ่มติดล่าง (ไม่เกิน 2 แถว)
+//   การ์ดบทบาทสูงเท่าเดิมตอนเปิด + แถบปุ่มเตี้ย → คำปริศนาไม่จมใต้ปุ่มบนจอเล็ก
 // house rule "รู้ตัว Insider แล้ว": ชาวบ้านชี้ตัวได้คนละครั้ง (ตรวจสิทธิ์ที่ server)
 //   ปุ่มแสดงให้ทุกคนที่ไม่ใช่ Master เหมือนกัน — ถ้าซ่อนจาก Insider หน้าจอจะฟ้องว่าใครเป็น Insider
 // ตาคนถาม: REMOTE = สุ่มทุกตา + ปุ่ม "ถามแล้ว" / IN_PERSON = ลำดับที่ Host เรียง ไม่มีปุ่ม
@@ -98,12 +99,20 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
     );
   }
 
+  const roleCard = secret && <RoleRevealCard compact role={secret.role} word={secret.secret_word} />;
+  // ทดเวลาแล้ว ความจุนาฬิกาทรายโตตาม (ทรายจะได้ไม่ล้น)
+  const capacityMs = Math.max(
+    room.settings.guessingTimeSec * 1000,
+    room.guess_started_at && room.phase_ends_at ? Date.parse(room.phase_ends_at) - Date.parse(room.guess_started_at) : 0,
+  );
+  const half = 'min-w-0 flex-1 gap-1.5 px-2 text-sm';
+
   return (
-    <>
+    <div className="flex flex-1 flex-col gap-4">
       <CountdownTimer
         compact
         remainingMs={timerStarted ? remainingMs : null}
-        capacityMs={room.settings.guessingTimeSec * 1000}
+        capacityMs={capacityMs}
         label={master ? `Master · ${master.nickname}` : undefined}
       />
 
@@ -111,21 +120,28 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         <div
           role="status"
           aria-live="polite"
-          className={`animate-rise rounded-2xl border px-4 py-3 text-center transition-colors ${
+          className={`flex animate-rise items-center justify-center gap-3 rounded-2xl border px-4 py-2 text-center transition-colors ${
             myTurn ? 'border-primary bg-primary/10' : 'border-border'
           }`}
         >
-          <p className={myTurn ? 'font-display text-2xl text-primary' : 'text-lg font-semibold'}>
-            {myTurn ? t('turn.yours') : t('turn.other', { name: nameOf(askerUid) })}
-          </p>
-          {nextUid && nextUid !== askerUid && <p className="text-sm text-muted-foreground">{t('turn.next', { name: nameOf(nextUid) })}</p>}
+          <div className="min-w-0">
+            <p className={myTurn ? 'font-display text-2xl leading-tight text-primary' : 'text-lg leading-snug font-semibold'}>
+              {myTurn ? t('turn.yours') : t('turn.other', { name: nameOf(askerUid) })}
+            </p>
+            {nextUid && nextUid !== askerUid && (
+              <p className="truncate text-sm text-muted-foreground">{t('turn.next', { name: nameOf(nextUid) })}</p>
+            )}
+          </div>
           {isMaster && (
-            <Button variant="ghost" full={false} className="mx-auto mt-1 h-10" onClick={actions.passQuestion}>
+            <Button variant="secondary" full={false} className="h-11 shrink-0 px-3 text-sm" onClick={actions.passQuestion}>
               {t('turn.skip')}
             </Button>
           )}
         </div>
       )}
+
+      {/* โหมดต่อหน้า: แถบลำดับยาวตามจำนวนคน (ถึง 14 ชื่อ) → การ์ดบทบาทต้องมาก่อน ไม่งั้นโดนดันลงใต้ปุ่ม */}
+      {roleCard}
 
       {inPerson && seatOrder.length > 0 && (
         <section aria-label={t('turn.order')} className="animate-rise rounded-2xl border border-border px-4 py-3">
@@ -141,8 +157,6 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         </section>
       )}
 
-      {secret && <RoleRevealCard compact role={secret.role} word={secret.secret_word} />}
-
       {accusations.length > 0 && (
         <ul className="space-y-1 text-center text-sm text-muted-foreground" aria-live="polite">
           {accusations.map((p) => (
@@ -151,21 +165,28 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         </ul>
       )}
 
+      {/* ใช้นาน ๆ ครั้ง และไม่ควรกดพลาด → อยู่ในเนื้อหา ไม่กินที่แถบล่าง */}
+      {isHost && (
+        <ConfirmButton title={t('common.cancelRound')} confirmLabel={t('common.cancelRound')} onConfirm={actions.cancelRound}>
+          {t('common.cancelRound')}
+        </ConfirmButton>
+      )}
+
       <ActionBar>
         {myTurn && <Button onClick={actions.passQuestion}>{t('turn.done')}</Button>}
         {isMaster && !timerStarted && <Button onClick={actions.startGuessTimer}>{t('guess.startTimer')}</Button>}
         {isMaster && timerStarted && <Button onClick={() => setMode({ kind: 'pickGuesser' })}>{t('guess.markGuessed')}</Button>}
-        {canAccuse && (
-          <Button variant="secondary" icon={<InsiderMark className="size-6" />} onClick={() => setMode({ kind: 'pickSuspect' })}>
-            {t('accuse.button')}
-          </Button>
-        )}
-        {isHost && (
-          <ConfirmButton title={t('common.cancelRound')} confirmLabel={t('common.cancelRound')} onConfirm={actions.cancelRound}>
-            {t('common.cancelRound')}
-          </ConfirmButton>
+        {timerStarted && (
+          <div className="flex gap-2">
+            {canAccuse && (
+              <Button variant="secondary" className={half} icon={<InsiderMark className="size-5" />} onClick={() => setMode({ kind: 'pickSuspect' })}>
+                {t('accuse.button')}
+              </Button>
+            )}
+            <ExtendTimeButton onExtend={actions.extendTime} className={half} />
+          </div>
         )}
       </ActionBar>
-    </>
+    </div>
   );
 }
