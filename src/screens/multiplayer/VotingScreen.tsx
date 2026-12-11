@@ -4,7 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
 import { RoleRevealCard } from '../../components/RoleRevealCard';
-import { AbstainButton, Badge, TimeUpNote } from '../../components/kit';
+import { AbstainButton, Badge } from '../../components/kit';
 
 const ABSTAIN = 'ABSTAIN'; // สถานะในเครื่องเท่านั้น — ส่งไป server เป็น null
 
@@ -23,7 +23,6 @@ export function VotingScreen({ game }: { game: MultiplayerGame }) {
   return (
     <>
       <CountdownTimer compact remainingMs={remainingMs} capacityMs={room.settings.guessingTimeSec * 1000} flipped />
-      {!room.guesser_uid && <TimeUpNote />}
 
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-3xl leading-tight">{t('vote.title')}</h2>

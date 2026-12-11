@@ -1,6 +1,6 @@
 // ป๊อปอัปประกาศเหตุการณ์ให้ทุกเครื่องเห็นพร้อมกัน (โหมดแยกเครื่อง)
-//   * มีคนกด "รู้ตัว Insider แล้ว" → ใครชี้ใคร + ผล (ใช่/ไม่ใช่)
-//   * ทายถูก / หมดเวลา แล้วเข้าโหวต → "ยังหา Insider ไม่ได้ — โหวตต่อ"
+//   * มีคนกด "รู้ตัว Insider แล้ว" → ใครชี้ใคร + ผล — ชี้ผิด คนชี้กิน 1 แก้วแล้วเล่นต่อ (house rule)
+//   * ทายคำถูกแล้วเข้าโหวต → "ยังหา Insider ไม่ได้ — โหวตต่อ"
 // ประกาศเฉพาะสิ่งที่เกิดขึ้นตอนเปิดจออยู่ — refresh แล้วไม่ประกาศของเก่าซ้ำ
 import { useEffect, useRef, useState } from 'react';
 import { Vote } from 'lucide-react';
@@ -51,7 +51,7 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
         id: `accuse-${room.round_no}-${p.user_uid}`,
         kind: 'accuse',
         title: t('announce.accuse', { who: p.nickname, target: nameOf(p.accused_uid) }),
-        body: p.accused_correct ? t('announce.accuseRight', { target: nameOf(p.accused_uid) }) : t('announce.accuseWrong'),
+        body: p.accused_correct ? t('announce.accuseRight', { target: nameOf(p.accused_uid) }) : t('announce.accuseWrong', { who: p.nickname }),
         tone: p.accused_correct ? 'good' : 'bad',
       })),
     ]);
@@ -62,13 +62,14 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
     if (!room) return;
     const before = prevPhase.current;
     prevPhase.current = room.phase;
-    if (before !== 'GUESSING' || room.phase !== 'VOTING') return;
+    if (before !== 'GUESSING' || room.phase !== 'VOTING' || !room.guesser_uid) return;
+    const guesser = nameOf(room.guesser_uid);
     setQueue((q) => [
       ...q,
       {
         id: `vote-${room.round_no}`,
         kind: 'vote',
-        title: room.guesser_uid ? t('announce.guessed', { name: nameOf(room.guesser_uid) }) : t('announce.timeUp'),
+        title: t('announce.guessed', { name: guesser }),
         body: t('announce.toVote'),
         tone: 'neutral',
       },

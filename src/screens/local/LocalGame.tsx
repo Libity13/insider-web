@@ -12,7 +12,7 @@ import { SecretWordField } from '../../components/SecretWordField';
 import { GameShell, useRoundSteps } from '../../components/GameShell';
 import { Reveal, byRevealOrder, roleTone } from '../../components/Reveal';
 import { InsiderMark } from '../../components/InsiderMark';
-import { AbstainButton, ActionBar, Badge, Button, Field, IconButton, TimeUpNote } from '../../components/kit';
+import { AbstainButton, ActionBar, Badge, Button, Field, IconButton } from '../../components/kit';
 import { MAX_PLAYERS, MIN_PLAYERS, type GameSettings, type Role } from '../../types/game';
 
 export function LocalGame({ onExit }: { onExit: () => void }) {
@@ -23,7 +23,7 @@ export function LocalGame({ onExit }: { onExit: () => void }) {
   const r = state.round;
   const capacityMs = state.settings.guessingTimeSec * 1000;
 
-  // หมดเวลา: ทายคำ → โหวต, โหวต → เฉลย
+  // หมดเวลา → เฉลย (ทั้งช่วงทายคำและช่วงโหวต)
   // เช็ก endsAt จริงด้วย — ตอนเพิ่งเปลี่ยนเฟส isExpired ยังค้างค่าของเฟสก่อนอยู่หนึ่งจังหวะ
   const endsAt = r?.endsAt ?? null;
   const timedOut = isExpired && (state.phase === 'GUESSING' || state.phase === 'VOTING');
@@ -357,12 +357,7 @@ function VoteStep({
     setReady(false);
   };
 
-  const timer = (
-    <>
-      <CountdownTimer remainingMs={remainingMs} capacityMs={capacityMs} flipped />
-      {!guesserId && <TimeUpNote />}
-    </>
-  );
+  const timer = <CountdownTimer remainingMs={remainingMs} capacityMs={capacityMs} flipped />;
 
   if (!voter) {
     return (

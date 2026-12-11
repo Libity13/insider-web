@@ -17,20 +17,18 @@ export function ResultScreen({ game, onExit }: Props) {
   if (!room) return null;
 
   const voteCount = (uid: string) => votes.filter((vote) => vote.target_uid === uid).length;
-  // house rule: ชาวบ้านชี้ตัวถูกระหว่างทายคำ → จบตาทันที + บทลงโทษของวง
+  // ชาวบ้านชี้ตัวถูกระหว่างทายคำ → จบตาทันที: บอกว่าใครชี้ใครเหนือบทลงโทษ
   const accuser = players.find((p) => p.accused_correct) ?? null;
   const caught = accuser ? players.find((p) => p.user_uid === accuser.accused_uid) : null;
 
   return (
     <>
-      <Reveal outcome={room.outcome} word={room.revealed_word} abstained={votes.filter((vote) => vote.target_uid === null).length} />
-
-      {accuser && caught && (
-        <div role="status" className="animate-rise space-y-1 rounded-2xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-center">
-          <p className="font-semibold text-paper">{t('result.accusedRight', { who: accuser.nickname, name: caught.nickname })}</p>
-          <p className="text-lg font-semibold text-destructive">{t('result.penalty')}</p>
-        </div>
-      )}
+      <Reveal
+        outcome={room.outcome}
+        word={room.revealed_word}
+        abstained={votes.filter((vote) => vote.target_uid === null).length}
+        note={accuser && caught ? t('result.accusedRight', { who: accuser.nickname, name: caught.nickname }) : undefined}
+      />
 
       <PlayerList
         items={[...players].sort((a, b) => byRevealOrder(a.revealed_role) - byRevealOrder(b.revealed_role)).map((player) => ({

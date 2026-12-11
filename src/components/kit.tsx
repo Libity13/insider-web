@@ -179,12 +179,6 @@ export function AbstainButton({ selected, onClick }: { selected: boolean; onClic
   );
 }
 
-/** หมดเวลาทายคำแล้วเข้าโหวต (house rule) — บอกให้รู้ว่าทำไมไม่มีคนทายถูก */
-export function TimeUpNote() {
-  const { t } = useI18n();
-  return <p className="text-center text-sm text-destructive">{t('vote.timeUp')}</p>;
-}
-
 const BADGE_TONES = {
   default: 'border-input text-muted-foreground',
   sand: 'border-primary/50 text-primary',
