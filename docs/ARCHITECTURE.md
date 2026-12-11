@@ -44,7 +44,7 @@ Master **ไม่รู้** ว่าใครเป็น Insider
 | ผู้เล่น | 4–15 คน (migration `20261208000000_play_style_seats.sql`) — Insider สูงสุด 2 | `MIN_PLAYERS`, `MAX_PLAYERS` |
 | Insider 2 คน | เมื่อผู้เล่น ≥ 7 | `TWO_INSIDERS_MIN_PLAYERS` |
 | เวลาทายคำ | 60–900 วิ (ค่าเริ่มต้น 300) | `settings.guessingTimeSec` |
-| ทดเวลา | +30 วิ ต่อครั้ง ไม่จำกัดครั้ง | `EXTEND_SEC`, `extend_time` (SQL) |
+| ทดเวลา | ครั้งที่ 1/2/3 = +30/+60/+90 วิ สูงสุด 3 ครั้งต่อตา | `EXTEND_SEC`, `EXTEND_MAX`, `extend_time` (SQL) |
 | เวลาโหวต (มีคนทายถูก) | = เวลาที่ใช้ทายไป (พลิกนาฬิกาทราย) ขั้นต่ำ 30 วิ | `MIN_VOTING_SEC` |
 | ชื่อเล่น | 1–20 ตัวอักษร ห้ามซ้ำในห้อง | |
 | คำปริศนา | 1–50 ตัวอักษร | |
@@ -124,7 +124,7 @@ LOBBY ──host: start_round──▶ WORD_SELECT ──master: submit_secret_w
 | `set_seat_order(room, uids)` | host | LOBBY/WORD_SELECT/RESULT | เรียงลำดับคนถาม (โหมดนั่งต่อหน้ากัน) |
 | `pass_question(room)` | คนที่ถึงตาถาม / Master (ข้าม) | GUESSING | ตาถามเลื่อนไปคนถัดไป (วนรอบ) |
 | `accuse_insider(room, uid)` | ชาวบ้าน (ครั้งเดียวต่อตาทั้งวง) | GUESSING ที่เริ่มจับเวลา | ชี้ถูก → RESULT ทันที (INSIDER_CAUGHT), ชี้ผิด → ไม่มีโทษ — คืน true/false |
-| `extend_time(room)` | ทุกคน | GUESSING ที่นาฬิกาเดินอยู่ | ต่อเวลา 30 วิ, บันทึก `extend_count` / `extended_by` ให้ทุกเครื่องแจ้งว่าใครกิน |
+| `extend_time(room)` | Master | GUESSING ที่นาฬิกาเดินอยู่ | ต่อเวลา 30 × ครั้งที่ วิ (migration `20261212010000_extend_time_levels.sql`), ครบ 3 ครั้ง = `EXTEND_LIMIT` |
 | `cast_vote(room, uid)` | ทุกคนยกเว้น Master | VOTING | โหวตครบ → RESULT อัตโนมัติ |
 | `finish_round(room)` | ทุกคน | GUESSING/VOTING ที่หมดเวลา | → RESULT (GUESSING = `NOT_GUESSED`, VOTING = นับผลโหวต) — idempotent, ก่อนเวลา = `TOO_EARLY` |
 | `cancel_round(room)` | host | WORD_SELECT/GUESSING/VOTING | → LOBBY ไม่เปิดเฉลย |
@@ -276,7 +276,7 @@ SETUP → WORD_SELECT (ส่งเครื่องให้ Master พิม�
 | ทายคำถูก + หา Insider ได้ | ชาวบ้านชนะ | Insider คนเดียว |
 | ชี้ตัวถูกก่อนทายคำได้ | ชาวบ้านชนะ จบตาทันที | Insider คนเดียว |
 | กดปุ่ม "รู้ตัว Insider แล้ว" แต่ชี้ผิด | ทายคำต่อ (ป๊อปอัปทุกเครื่องบอกชื่อคนที่ต้องกิน) | คนชี้ 1 แก้ว ตอนนั้นเลย |
-| กดทดเวลา (ตกลง 11 ธ.ค.) | ต่อเวลาทายคำ 30 วิ ใครกดก็ได้ ไม่จำกัดครั้ง | คนกด ครึ่งเป๊ก |
+| ขอทดเวลา (แก้ 12 ธ.ค.) | บอก Master แล้วกิน จากนั้น Master กดให้ (กดได้คนเดียว): ครั้งที่ 1 +30 วิ, ครั้งที่ 2 +60 วิ, ครั้งที่ 3 +90 วิ | คนขอ: ครึ่งเป๊ก → 1 เป๊ก → 2 เป๊ก |
 
 ข้อที่ถามวงแล้ว:
 - [x] "โฮส" ในข้อ 1 = **Master** ของตานั้น (ยืนยันแล้ว 10 ธ.ค.)

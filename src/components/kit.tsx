@@ -4,6 +4,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { LoaderCircle, TimerReset } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { EXTEND_MAX, EXTEND_SEC } from '@/types/game';
 import { Button as UiButton } from '@/components/ui/button';
 import { Badge as UiBadge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -166,19 +167,30 @@ export function ActionBar({ children }: { children: ReactNode }) {
   );
 }
 
-/** ทดเวลา (house rule): กินครึ่งเป๊ก ต่อเวลาทายคำ 30 วิ — ถามยืนยันก่อน กันนิ้วลั่น */
-export function ExtendTimeButton({ onExtend, className }: { onExtend: () => unknown; className?: string }) {
+type ExtendLevel = 1 | 2 | 3;
+
+/** เลเวลทดเวลาครั้งถัดไป (house rule) — null = ครบ EXTEND_MAX ครั้งแล้ว */
+export function extendLevel(used: number): { level: ExtendLevel; sec: number } | null {
+  if (used >= EXTEND_MAX) return null;
+  const level = (used + 1) as ExtendLevel;
+  return { level, sec: EXTEND_SEC * level };
+}
+
+/** ปุ่มทดเวลาของ Master: คนขอกินตามเลเวลก่อน แล้ว Master กดให้ — ครบ 3 ครั้งแล้วปุ่มหาย */
+export function ExtendTimeButton({ used, onExtend, className }: { used: number; onExtend: () => unknown; className?: string }) {
   const { t } = useI18n();
+  const next = extendLevel(used);
+  if (!next) return null;
   return (
     <ConfirmButton
       variant="secondary"
       className={className}
       icon={<TimerReset aria-hidden className="size-5" />}
-      title={t('extend.title')}
+      title={t('extend.title', { n: next.level, drink: t(`extend.drink.${next.level}`), sec: next.sec })}
       confirmLabel={t('extend.confirm')}
       onConfirm={onExtend}
     >
-      {t('extend.button')}
+      {t('extend.button', { sec: next.sec })}
     </ConfirmButton>
   );
 }

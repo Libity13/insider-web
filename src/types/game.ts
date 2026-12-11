@@ -26,8 +26,9 @@ export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 15; // ต้องตรงกับ join_room (SQL)
 export const TWO_INSIDERS_MIN_PLAYERS = 7;
 export const MIN_VOTING_SEC = 30;
-/** ทดเวลา: กินครึ่งเป๊ก ต่อเวลาทายคำ — ต้องตรงกับ extend_time (SQL) */
+/** ทดเวลาแบบไล่เลเวล: ครั้งที่ n ได้ EXTEND_SEC × n วิ สูงสุด EXTEND_MAX ครั้งต่อตา — ต้องตรงกับ extend_time (SQL) */
 export const EXTEND_SEC = 30;
+export const EXTEND_MAX = 3;
 
 export const DEFAULT_SETTINGS: GameSettings = {
   guessingTimeSec: 300,
@@ -58,7 +59,7 @@ export interface Room {
   ask_order: string[];   // ลำดับคนถาม Master ของตานี้ (สุ่มตอนเข้า GUESSING)
   ask_index: number;     // ตำแหน่งคนที่ถึงตาถาม
   extend_count?: number;        // ทดเวลาไปแล้วกี่ครั้งในตานี้
-  extended_by?: string | null;  // คนที่กดทดเวลาล่าสุด
+  extended_by?: string | null;  // Master ที่กดทดเวลา
   seat_order: string[];  // ลำดับถามที่ Host เรียง (โหมดต่อหน้า) — อาจไม่ครบ ใช้ผ่าน effectiveSeatOrder()
   created_at: string;
   updated_at: string;

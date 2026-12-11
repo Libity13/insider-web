@@ -78,6 +78,7 @@ export function LocalGame({ onExit }: { onExit: () => void }) {
           capacityMs={Math.max(capacityMs, r.endsAt != null && r.guessStartedAt != null ? r.endsAt - r.guessStartedAt : 0)}
           players={state.players.filter((player) => player.id !== r.masterId)}
           onStart={actions.startTimer}
+          extendsUsed={r.extendCount}
           onExtend={actions.extendTime}
           onGuessed={actions.markGuessed}
         />
@@ -288,6 +289,7 @@ function GuessStep({
   capacityMs,
   players,
   onStart,
+  extendsUsed,
   onExtend,
   onGuessed,
 }: {
@@ -297,6 +299,7 @@ function GuessStep({
   capacityMs: number;
   players: { id: string; name: string }[];
   onStart: () => void;
+  extendsUsed: number;
   onExtend: () => void;
   onGuessed: (id: string) => void;
 }) {
@@ -324,7 +327,7 @@ function GuessStep({
         {started ? (
           <>
             <Button onClick={() => setPicking(true)}>{t('guess.markGuessed')}</Button>
-            <ExtendTimeButton onExtend={onExtend} />
+            <ExtendTimeButton used={extendsUsed} onExtend={onExtend} />
           </>
         ) : (
           <Button onClick={onStart}>{t('guess.startTimer')}</Button>

@@ -55,7 +55,7 @@ export const rpc = {
   castVote: (roomId: string, targetUid: string | null) =>
     call<void>('cast_vote', { p_room_id: roomId, p_target_uid: targetUid }),
 
-  /** ทุกคน: ทดเวลาทายคำ +30 วิ (กินครึ่งเป๊ก) */
+  /** Master: ทดเวลาทายคำตามเลเวล (+30 / +60 / +90 วิ) สูงสุด 3 ครั้งต่อตา */
   extendTime: (roomId: string) => call<void>('extend_time', { p_room_id: roomId }),
 
   /** Host: เรียงลำดับคนถาม (โหมดนั่งต่อหน้ากัน) */

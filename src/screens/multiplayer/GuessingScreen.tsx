@@ -6,7 +6,7 @@ import { RoleRevealCard } from '../../components/RoleRevealCard';
 import { InsiderMark } from '../../components/InsiderMark';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { PlayerList } from '../../components/PlayerList';
-import { ActionBar, Button, ConfirmButton, ExtendTimeButton } from '../../components/kit';
+import { ActionBar, Button, ConfirmButton, ExtendTimeButton, extendLevel } from '../../components/kit';
 
 type Mode = { kind: 'main' } | { kind: 'pickGuesser' } | { kind: 'pickSuspect' } | { kind: 'confirm'; uid: string };
 
@@ -105,7 +105,9 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
     room.settings.guessingTimeSec * 1000,
     room.guess_started_at && room.phase_ends_at ? Date.parse(room.phase_ends_at) - Date.parse(room.guess_started_at) : 0,
   );
-  const half = 'min-w-0 flex-1 gap-1.5 px-2 text-sm';
+  // ทดเวลา: Master กดคนเดียว คนอื่นเห็นราคาของครั้งถัดไป จะได้รู้ว่าต้องกินเท่าไหร่ก่อนขอ
+  const extendsUsed = room.extend_count ?? 0;
+  const nextExtend = extendLevel(extendsUsed);
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -165,6 +167,14 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         </ul>
       )}
 
+      {timerStarted && !isMaster && (
+        <p className="text-center text-sm text-muted-foreground">
+          {nextExtend
+            ? t('extend.ask', { drink: t(`extend.drink.${nextExtend.level}`), sec: nextExtend.sec })
+            : t('extend.full')}
+        </p>
+      )}
+
       {/* ใช้นาน ๆ ครั้ง และไม่ควรกดพลาด → อยู่ในเนื้อหา ไม่กินที่แถบล่าง */}
       {isHost && (
         <ConfirmButton title={t('common.cancelRound')} confirmLabel={t('common.cancelRound')} onConfirm={actions.cancelRound}>
@@ -176,15 +186,11 @@ export function GuessingScreen({ game }: { game: MultiplayerGame }) {
         {myTurn && <Button onClick={actions.passQuestion}>{t('turn.done')}</Button>}
         {isMaster && !timerStarted && <Button onClick={actions.startGuessTimer}>{t('guess.startTimer')}</Button>}
         {isMaster && timerStarted && <Button onClick={() => setMode({ kind: 'pickGuesser' })}>{t('guess.markGuessed')}</Button>}
-        {timerStarted && (
-          <div className="flex gap-2">
-            {canAccuse && (
-              <Button variant="secondary" className={half} icon={<InsiderMark className="size-5" />} onClick={() => setMode({ kind: 'pickSuspect' })}>
-                {t('accuse.button')}
-              </Button>
-            )}
-            <ExtendTimeButton onExtend={actions.extendTime} className={half} />
-          </div>
+        {isMaster && timerStarted && <ExtendTimeButton used={extendsUsed} onExtend={actions.extendTime} />}
+        {canAccuse && (
+          <Button variant="secondary" icon={<InsiderMark className="size-6" />} onClick={() => setMode({ kind: 'pickSuspect' })}>
+            {t('accuse.button')}
+          </Button>
         )}
       </ActionBar>
     </div>

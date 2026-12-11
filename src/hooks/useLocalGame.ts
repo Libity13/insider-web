@@ -8,6 +8,7 @@ import { useCallback, useMemo, useReducer } from 'react';
 import { assignRoles, nextMaster, tallyVotes, votingDurationMs } from '../game/rules';
 import {
   DEFAULT_SETTINGS,
+  EXTEND_MAX,
   EXTEND_SEC,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -31,6 +32,7 @@ export interface LocalRound {
   revealIndex: number;
   guessStartedAt: number | null;
   endsAt: number | null;
+  extendCount: number; // ทดเวลาไปแล้วกี่ครั้งในตานี้
   guesserId: string | null;
   votes: Record<string, string | null>; // voterId → targetId (null = ไม่ประสงค์ลงคะแนน)
   outcome: Outcome | null;
@@ -115,6 +117,7 @@ function reducer(state: LocalState, action: Action): LocalState {
           revealIndex: 0,
           guessStartedAt: null,
           endsAt: null,
+          extendCount: 0,
           guesserId: null,
           votes: {},
           outcome: null,
@@ -157,11 +160,12 @@ function reducer(state: LocalState, action: Action): LocalState {
       if (state.phase !== 'GUESSING' || !state.round || state.round.guessStartedAt != null) return state;
       return { ...state, round: startTimer(state.round, state.settings, action.now) };
 
-    // ทดเวลา (house rule): กินครึ่งเป๊ก ต่อเวลาทายคำ — ตรงกับ extend_time ใน SQL
+    // ทดเวลาแบบไล่เลเวล (house rule): ครั้งที่ n ได้ 30 × n วิ สูงสุด 3 ครั้ง — ตรงกับ extend_time ใน SQL
     case 'EXTEND_TIME': {
       const r = state.round;
-      if (state.phase !== 'GUESSING' || !r || r.endsAt == null || action.now >= r.endsAt) return state;
-      return { ...state, round: { ...r, endsAt: r.endsAt + EXTEND_SEC * 1000 } };
+      if (state.phase !== 'GUESSING' || !r || r.endsAt == null || action.now >= r.endsAt || r.extendCount >= EXTEND_MAX) return state;
+      const extendCount = r.extendCount + 1;
+      return { ...state, round: { ...r, extendCount, endsAt: r.endsAt + EXTEND_SEC * extendCount * 1000 } };
     }
 
     case 'MARK_GUESSED': {

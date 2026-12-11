@@ -1,13 +1,13 @@
 // ป๊อปอัปประกาศเหตุการณ์ให้ทุกเครื่องเห็นพร้อมกัน (โหมดแยกเครื่อง)
 //   * มีคนกด "รู้ตัว Insider แล้ว" → ใครชี้ใคร + ผล — ชี้ผิด คนชี้กิน 1 แก้วแล้วเล่นต่อ (house rule)
 //   * ทายคำถูกแล้วเข้าโหวต → "ยังหา Insider ไม่ได้ — โหวตต่อ"
-//   * มีคนทดเวลา → แถบบนจอ 5 วิ (ไม่ใช้กล่องกลางจอ: ตอนใกล้หมดเวลา Master ต้องกดทายถูกได้ทันที)
+//   * Master กดทดเวลา → แถบบนจอ 5 วิ (ไม่ใช้กล่องกลางจอ: ตอนใกล้หมดเวลา Master ต้องกดทายถูกได้ทันที)
 // ประกาศเฉพาะสิ่งที่เกิดขึ้นตอนเปิดจออยู่ — refresh แล้วไม่ประกาศของเก่าซ้ำ
 import { useEffect, useRef, useState } from 'react';
 import { TimerReset, Vote } from 'lucide-react';
 import { InsiderMark } from './InsiderMark';
 import { useI18n } from '@/lib/i18n';
-import type { Phase, Room, RoomPlayer } from '@/types/game';
+import { EXTEND_SEC, type Phase, type Room, type RoomPlayer } from '@/types/game';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from './kit';
 
@@ -79,7 +79,7 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
   }, [room?.phase, room?.round_no]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ทดเวลา
-  const [extension, setExtension] = useState<{ id: string; name: string } | null>(null);
+  const [extension, setExtension] = useState<{ id: string; count: number } | null>(null);
   const seenExtend = useRef<{ round: number; count: number } | null>(null);
   const extendCount = room?.extend_count ?? 0;
   useEffect(() => {
@@ -87,7 +87,7 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
     const before = seenExtend.current;
     seenExtend.current = { round: room.round_no, count: extendCount };
     if (!before || before.round !== room.round_no || extendCount <= before.count) return;
-    setExtension({ id: `${room.round_no}-${extendCount}`, name: nameOf(room.extended_by ?? null) });
+    setExtension({ id: `${room.round_no}-${extendCount}`, count: extendCount });
   }, [room?.round_no, extendCount]); // eslint-disable-line react-hooks/exhaustive-deps
   // แยกตัวจับเวลาออกมา — ขึ้นตาใหม่ระหว่างที่แถบยังแสดงอยู่ แถบต้องไม่ค้าง
   useEffect(() => {
@@ -113,7 +113,11 @@ export function Announcer({ room, players }: { room: Room | null; players: RoomP
       {extension && (
         <p key={extension.id} className="flex animate-rise items-center justify-center gap-2 rounded-2xl border border-primary bg-card px-4 py-3 text-center font-semibold text-primary shadow-lg">
           <TimerReset aria-hidden className="size-5 shrink-0" />
-          {t('extend.notice', { name: extension.name })}
+          {t('extend.notice', {
+            n: extension.count,
+            drink: t(`extend.drink.${extension.count as 1 | 2 | 3}`),
+            sec: EXTEND_SEC * extension.count,
+          })}
         </p>
       )}
     </div>
